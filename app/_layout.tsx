@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/hooks/useColorScheme';
+import { AuthProvider } from './AuthContext';
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -19,11 +20,19 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="+not-found" />
-      </Stack>
-      <StatusBar style="auto" />
+      <AuthProvider>
+        <Stack>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="+not-found" />
+          <Stack.Screen name="login" options={{ title: 'Login' }} />
+          <Stack.Screen name="dashboard" options={{ title: 'Dashboard' }} />
+          <Stack.Screen name="add-application" options={{ title: 'Add Application' }} />
+          <Stack.Screen name="application-details" options={{ title: 'Application Details' }} />
+          <Stack.Screen name="follow-up-reminders" options={{ title: 'Follow-Up Reminders' }} />
+          <Stack.Screen name="analytics" options={{ title: 'Analytics' }} />
+        </Stack>
+        <StatusBar style="auto" />
+      </AuthProvider>
     </ThemeProvider>
   );
 }

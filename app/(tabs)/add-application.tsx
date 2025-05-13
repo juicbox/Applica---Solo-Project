@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { addDoc, collection, Timestamp } from 'firebase/firestore';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Button, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { auth, db } from '../firebase';
+import { auth, db } from '../../firebase';
 
 const STATUS_OPTIONS = ['Applied', 'Interview', 'Offer', 'Rejected'];
 

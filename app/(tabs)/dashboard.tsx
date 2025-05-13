@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
 import { signOut, User } from 'firebase/auth';
 import { collection, getDocs, query, where } from 'firebase/firestore';
-import { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { ActivityIndicator, Button, FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { auth, db } from '../firebase';
-import { useAuth } from './AuthContext';
+import { auth, db } from '../../firebase';
+import { useAuth } from '../AuthContext';
 
 const RECENT_ACTIVITY: { id: string; icon: typeof Ionicons.defaultProps['name']; text: string; page: 'follow-up-reminders' | 'application-details' }[] = [
   { id: '1', icon: 'alarm', text: 'Follow up with Google tomorrow', page: 'follow-up-reminders' },
@@ -20,30 +21,26 @@ export default function DashboardScreen() {
   const [fetching, setFetching] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!loading && !user) {
-      router.replace('/login');
-    }
-  }, [user, loading]);
-
-  useEffect(() => {
-    const fetchApplications = async () => {
-      if (!user) return;
-      setFetching(true);
-      setFetchError(null);
-      try {
-        const q = query(collection(db, 'applications'), where('userId', '==', user.uid));
-        const querySnapshot = await getDocs(q);
-        const apps = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-        setApplications(apps);
-      } catch (err: any) {
-        setFetchError(err.message || 'Failed to fetch applications.');
-      } finally {
-        setFetching(false);
-      }
-    };
-    if (user) fetchApplications();
-  }, [user]);
+  useFocusEffect(
+    React.useCallback(() => {
+      const fetchApplications = async () => {
+        if (!user) return;
+        setFetching(true);
+        setFetchError(null);
+        try {
+          const q = query(collection(db, 'applications'), where('userId', '==', user.uid));
+          const querySnapshot = await getDocs(q);
+          const apps = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+          setApplications(apps);
+        } catch (err: any) {
+          setFetchError(err.message || 'Failed to fetch applications.');
+        } finally {
+          setFetching(false);
+        }
+      };
+      if (user) fetchApplications();
+    }, [user])
+  );
 
   if (loading || fetching) {
     return (
@@ -81,7 +78,7 @@ export default function DashboardScreen() {
             <TouchableOpacity
               key={app.id}
               style={styles.statusCard}
-              onPress={() => router.push('/application-details')}
+              onPress={() => router.push(`/application-details/${app.id}` as any)}
               activeOpacity={0.8}
             >
               <Ionicons name="briefcase" size={32} color="#007AFF" style={{ marginBottom: 8 }} />

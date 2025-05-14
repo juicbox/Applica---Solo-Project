@@ -352,7 +352,7 @@ export default function DashboardScreen() {
                         activeOpacity={0.8}
                       >
                         <LinearGradient
-                          colors={['rgba(0,122,255,0.2)', 'rgba(0,122,255,0.05)']}
+                          colors={['rgba(0,122,255,0.2)', 'rgba(10,30,50,0.3)']}
                           style={styles.cardBackground}
                         />
                         <Ionicons name="briefcase" size={32} color="#007AFF" style={{ marginBottom: 8 }} />
@@ -419,11 +419,11 @@ export default function DashboardScreen() {
           }]}
           >
             <LinearGradient
-              colors={['#ffffff', '#f7f9fc']}
+              colors={['#1e1e1e', '#121212']}
               style={styles.modalGradient}
             >
               <TouchableOpacity style={styles.modalClose} onPress={closeModal} activeOpacity={0.7}>
-                <Ionicons name="close" size={24} color="#bbb" />
+                <Ionicons name="close" size={24} color="#a1a1a6" />
               </TouchableOpacity>
               
               <Text style={styles.modalTitle}>Add New Application</Text>
@@ -446,28 +446,28 @@ export default function DashboardScreen() {
                     placeholder="Company Name"
                     value={companyName}
                     onChangeText={setCompanyName}
-                    placeholderTextColor="#bbb"
+                    placeholderTextColor="#707070"
                   />
                   <TextInput
                     style={styles.input}
                     placeholder="Job Title"
                     value={jobTitle}
                     onChangeText={setJobTitle}
-                    placeholderTextColor="#bbb"
+                    placeholderTextColor="#707070"
                   />
                   <TextInput
                     style={styles.input}
                     placeholder="Application Date (YYYY-MM-DD)"
                     value={applicationDate}
                     onChangeText={setApplicationDate}
-                    placeholderTextColor="#bbb"
+                    placeholderTextColor="#707070"
                   />
                   <TextInput
                     style={styles.input}
                     placeholder="Job Link"
                     value={jobLink}
                     onChangeText={setJobLink}
-                    placeholderTextColor="#bbb"
+                    placeholderTextColor="#707070"
                   />
                   <TextInput
                     style={[styles.input, { height: 80 }]}
@@ -476,7 +476,7 @@ export default function DashboardScreen() {
                     onChangeText={setNotes}
                     multiline
                     maxLength={500}
-                    placeholderTextColor="#bbb"
+                    placeholderTextColor="#707070"
                   />
                   
                   <Text style={styles.label}>Status:</Text>
@@ -533,7 +533,7 @@ export default function DashboardScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f7fa',
+    backgroundColor: '#121212',
   },
   scrollView: {
     flex: 1,
@@ -545,9 +545,9 @@ const styles = StyleSheet.create({
     paddingTop: 60,
     paddingBottom: 16,
     paddingHorizontal: 20,
-    backgroundColor: '#fff',
+    backgroundColor: '#1e1e1e',
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: '#2a2a2a',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
@@ -557,11 +557,11 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#333',
+    color: '#f5f5f7',
   },
   headerSubtitle: {
     fontSize: 14,
-    color: '#777',
+    color: '#a1a1a6',
     marginTop: 4,
     marginBottom: 16,
   },
@@ -571,7 +571,7 @@ const styles = StyleSheet.create({
     right: 20,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f0f0f0',
+    backgroundColor: '#2a2a2a',
     borderRadius: 20,
     paddingHorizontal: 14,
     paddingVertical: 8,
@@ -590,7 +590,7 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     marginTop: 12,
-    color: '#777',
+    color: '#a1a1a6',
     fontSize: 16,
   },
   errorContainer: {
@@ -611,7 +611,7 @@ const styles = StyleSheet.create({
   contentSection: {
     marginHorizontal: 16,
     marginBottom: 20,
-    backgroundColor: '#fff',
+    backgroundColor: '#1e1e1e',
     borderRadius: 12,
     padding: 16,
     elevation: 2,
@@ -628,7 +628,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontWeight: 'bold',
     fontSize: 16,
-    color: '#333',
+    color: '#d1d1d6',
     marginLeft: 8,
   },
   metricsRow: {
@@ -700,7 +700,7 @@ const styles = StyleSheet.create({
     width: windowWidth * 0.7,
     minWidth: 240,
     maxWidth: 320,
-    backgroundColor: '#fff',
+    backgroundColor: '#2a2a2a',
     borderRadius: 16,
     marginRight: 16,
     marginBottom: 8,
@@ -715,7 +715,7 @@ const styles = StyleSheet.create({
   },
   trashedCard: {
     width: '48%',
-    backgroundColor: '#f9f9f9',
+    backgroundColor: '#2a2a2a',
     borderRadius: 16,
     marginBottom: 16,
     padding: 16,
@@ -762,12 +762,12 @@ const styles = StyleSheet.create({
   appTitle: {
     fontWeight: 'bold',
     fontSize: 18,
-    color: '#333',
+    color: '#f5f5f7',
     marginBottom: 2,
     textAlign: 'center',
   },
   appSubtitle: {
-    color: '#555',
+    color: '#d1d1d6',
     fontSize: 14,
     marginBottom: 8,
     textAlign: 'center',
@@ -791,18 +791,18 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#888',
+    color: '#a1a1a6',
     marginTop: 12,
   },
   emptySubtext: {
     fontSize: 14,
-    color: '#aaa',
+    color: '#a1a1a6',
     marginTop: 4,
   },
   activityRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fafafa',
+    backgroundColor: '#2a2a2a',
     borderRadius: 10,
     padding: 12,
     marginBottom: 8,
@@ -819,17 +819,17 @@ const styles = StyleSheet.create({
   activityText: {
     flex: 1,
     fontSize: 14,
-    color: '#444',
+    color: '#d1d1d6',
   },
   centered: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#f5f7fa',
+    backgroundColor: '#121212',
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(0,0,0,0.7)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -847,6 +847,7 @@ const styles = StyleSheet.create({
   modalGradient: {
     padding: 24,
     paddingTop: 30,
+    backgroundColor: '#1e1e1e',
   },
   modalClose: {
     position: 'absolute',
@@ -860,22 +861,23 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginBottom: 24,
     textAlign: 'center',
-    color: '#333',
+    color: '#f5f5f7',
   },
   input: {
-    backgroundColor: '#f5f5f5',
+    backgroundColor: '#2a2a2a',
     borderRadius: 10,
     padding: 16,
     marginBottom: 16,
     fontSize: 16,
     borderWidth: 1,
-    borderColor: '#eee',
+    borderColor: '#3a3a3a',
+    color: '#f5f5f7',
   },
   label: {
     fontSize: 16,
     fontWeight: '500',
     marginBottom: 12,
-    color: '#555',
+    color: '#d1d1d6',
   },
   statusContainer: {
     flexDirection: 'row',
@@ -888,11 +890,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: 8,
     alignItems: 'center',
-    backgroundColor: '#f0f0f0',
+    backgroundColor: '#2a2a2a',
     marginHorizontal: 4,
   },
   statusText: {
-    color: '#555',
+    color: '#d1d1d6',
     fontWeight: '500',
     fontSize: 13,
   },
@@ -902,7 +904,7 @@ const styles = StyleSheet.create({
   },
   modalDivider: {
     height: 1,
-    backgroundColor: '#e3e6ea',
+    backgroundColor: '#3a3a3a',
     marginVertical: 20,
   },
   modalButton: {
@@ -927,13 +929,13 @@ const styles = StyleSheet.create({
   modalButtonSecondary: {
     backgroundColor: 'transparent',
     borderWidth: 1,
-    borderColor: '#ccc',
+    borderColor: '#3a3a3a',
     borderRadius: 10,
     paddingVertical: 15,
     alignItems: 'center',
   },
   modalButtonTextSecondary: {
-    color: '#777',
+    color: '#a1a1a6',
     fontWeight: '600',
     fontSize: 16,
   },
@@ -954,10 +956,10 @@ const styles = StyleSheet.create({
   successText: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: '#333',
+    color: '#f5f5f7',
   },
   signOutButton: {
-    backgroundColor: '#f1f1f1',
+    backgroundColor: '#2a2a2a',
     borderRadius: 10,
     paddingVertical: 12,
     alignItems: 'center',
@@ -965,7 +967,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   signOutText: {
-    color: '#d9534f',
+    color: '#ff6b6b',
     fontSize: 16,
     fontWeight: '600',
   },

@@ -9,11 +9,11 @@ import { useAuth } from '../AuthContext';
 
 // Status colors for visual representation
 const STATUS_COLORS = {
-  Applied: ['#4CAF50', '#2E7D32'],
-  Interview: ['#2196F3', '#1565C0'],
-  Offer: ['#9C27B0', '#6A1B9A'],
-  Rejected: ['#F44336', '#C62828'],
-  All: ['#607D8B', '#455A64'],
+  Applied: ['#4CAF50', '#2E7D32'] as const,
+  Interview: ['#2196F3', '#1565C0'] as const,
+  Offer: ['#9C27B0', '#6A1B9A'] as const,
+  Rejected: ['#F44336', '#C62828'] as const,
+  All: ['#607D8B', '#455A64'] as const,
 };
 
 // Screen dimensions for responsive design
@@ -116,7 +116,7 @@ export default function AnalyticsScreen() {
               onPress={() => setFilter(item)}
             >
               <LinearGradient
-                colors={filter === item ? STATUS_COLORS[item as keyof typeof STATUS_COLORS] : ['#f0f0f0', '#e0e0e0']}
+                colors={filter === item ? STATUS_COLORS[item as keyof typeof STATUS_COLORS] : ['#2a2a2a', '#1e1e1e']}
                 style={styles.filterGradient}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
@@ -172,7 +172,7 @@ export default function AnalyticsScreen() {
         {/* Status Section */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Ionicons name="stats-chart" size={20} color="#333" />
+            <Ionicons name="stats-chart" size={20} color="#d1d1d6" />
             <Text style={styles.sectionTitle}>Application Status</Text>
           </View>
           
@@ -201,13 +201,13 @@ export default function AnalyticsScreen() {
         {/* Recent Applications Section */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Ionicons name="time" size={20} color="#333" />
+            <Ionicons name="time" size={20} color="#d1d1d6" />
             <Text style={styles.sectionTitle}>Recent Applications</Text>
           </View>
           
           {filteredApplications.length === 0 ? (
             <View style={styles.emptyContainer}>
-              <Ionicons name="document-text-outline" size={40} color="#ccc" />
+              <Ionicons name="document-text-outline" size={40} color="#3a3a3a" />
               <Text style={styles.emptyText}>No applications found</Text>
             </View>
           ) : (
@@ -245,7 +245,7 @@ export default function AnalyticsScreen() {
         {/* Average Response Time Section */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Ionicons name="hourglass" size={20} color="#333" />
+            <Ionicons name="hourglass" size={20} color="#d1d1d6" />
             <Text style={styles.sectionTitle}>Average Response Time</Text>
           </View>
           
@@ -276,29 +276,29 @@ export default function AnalyticsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f7fa',
+    backgroundColor: '#121212',
   },
   scrollContent: {
-    paddingBottom: 30,
+    paddingBottom: 40,
   },
   centered: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#f5f7fa',
+    backgroundColor: '#121212',
   },
   loadingText: {
     marginTop: 12,
-    color: '#777',
+    color: '#a1a1a6',
     fontSize: 16,
   },
   header: {
     paddingTop: 60,
     paddingBottom: 16,
     paddingHorizontal: 20,
-    backgroundColor: '#fff',
+    backgroundColor: '#1e1e1e',
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: '#2a2a2a',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
@@ -308,11 +308,11 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#333',
+    color: '#f5f5f7',
   },
   headerSubtitle: {
     fontSize: 14,
-    color: '#777',
+    color: '#a1a1a6',
     marginTop: 4,
   },
   errorContainer: {
@@ -361,7 +361,7 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
   },
   filterText: {
-    color: '#333',
+    color: '#d1d1d6',
     fontSize: 12,
     fontWeight: '500',
   },
@@ -412,7 +412,7 @@ const styles = StyleSheet.create({
   section: {
     marginHorizontal: 16,
     marginBottom: 20,
-    backgroundColor: '#fff',
+    backgroundColor: '#1e1e1e',
     borderRadius: 12,
     padding: 16,
     elevation: 2,
@@ -429,7 +429,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontWeight: 'bold',
     fontSize: 16,
-    color: '#333',
+    color: '#d1d1d6',
     marginLeft: 8,
   },
   statsRow: {
@@ -448,7 +448,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 8,
-    backgroundColor: '#fff',
+    backgroundColor: '#2a2a2a',
     position: 'relative',
   },
   statNumber: {
@@ -469,19 +469,19 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     fontSize: 12,
-    color: '#555',
+    color: '#a1a1a6',
     fontWeight: '500',
   },
   appRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#fafafa',
+    backgroundColor: '#2a2a2a',
     borderRadius: 10,
     padding: 12,
     marginBottom: 10,
     borderLeftWidth: 0,
-    borderColor: '#eee',
+    borderColor: '#3a3a3a',
   },
   appRowLeft: {
     flexDirection: 'row',
@@ -501,11 +501,11 @@ const styles = StyleSheet.create({
   appCompany: {
     fontWeight: 'bold',
     fontSize: 14,
-    color: '#333',
+    color: '#f5f5f7',
   },
   appPosition: {
     fontSize: 12,
-    color: '#777',
+    color: '#a1a1a6',
     marginTop: 2,
   },
   statusBadge: {
@@ -521,7 +521,7 @@ const styles = StyleSheet.create({
   },
   appDate: {
     fontSize: 11,
-    color: '#999',
+    color: '#a1a1a6',
   },
   emptyContainer: {
     alignItems: 'center',
@@ -529,7 +529,7 @@ const styles = StyleSheet.create({
     paddingVertical: 30,
   },
   emptyText: {
-    color: '#888',
+    color: '#a1a1a6',
     marginTop: 10,
     fontSize: 14,
   },
@@ -543,11 +543,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginBottom: 4,
     fontSize: 14,
-    color: '#444',
+    color: '#d1d1d6',
   },
   daysContainer: {
     height: 24,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: '#2a2a2a',
     borderRadius: 12,
     overflow: 'hidden',
     position: 'relative',

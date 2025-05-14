@@ -285,7 +285,7 @@ export default function FollowUpRemindersScreen() {
               <View style={styles.emptyContainer}>
                 <Image 
                   source={require('../../assets/images/icon.png')} 
-                  style={styles.emptyImage}
+                  style={[styles.emptyImage, {tintColor: '#3a3a3a'}]}
                 />
                 <Text style={styles.emptyText}>No active reminders</Text>
                 <Text style={styles.emptySubtext}>Tap the + button to add your first reminder</Text>
@@ -369,7 +369,7 @@ export default function FollowUpRemindersScreen() {
             
             {completedReminders.length === 0 ? (
               <View style={styles.emptyContainer}>
-                <Ionicons name="trash-bin-outline" size={80} color="#ddd" />
+                <Ionicons name="trash-bin-outline" size={80} color="#3a3a3a" />
                 <Text style={styles.emptyText}>Trash is empty</Text>
               </View>
             ) : (
@@ -440,7 +440,7 @@ export default function FollowUpRemindersScreen() {
                     style={styles.closeButton} 
                     onPress={() => setModalVisible(false)}
                   >
-                    <Ionicons name="close" size={24} color="#555" />
+                    <Ionicons name="close" size={24} color="#a1a1a6" />
                   </TouchableOpacity>
                 </View>
                 
@@ -450,7 +450,7 @@ export default function FollowUpRemindersScreen() {
                   placeholder="What do you need to remember?"
                   value={newReminderText}
                   onChangeText={setNewReminderText}
-                  placeholderTextColor="#999"
+                  placeholderTextColor="#707070"
                 />
                 
                 <Text style={styles.inputLabel}>Details (Optional)</Text>
@@ -461,7 +461,7 @@ export default function FollowUpRemindersScreen() {
                   onChangeText={setNewReminderDetails}
                   multiline
                   numberOfLines={4}
-                  placeholderTextColor="#999"
+                  placeholderTextColor="#707070"
                 />
                 
                 <Text style={styles.inputLabel}>Reminder Date</Text>
@@ -530,27 +530,27 @@ export default function FollowUpRemindersScreen() {
                   style={styles.importantToggle}
                   onPress={() => setIsImportant(!isImportant)}
                 >
-                  <View style={[styles.checkbox, isImportant && styles.checkboxChecked]}>
+                  <View style={[styles.checkbox, isImportant && styles.checkedBox]}>
                     {isImportant && <Ionicons name="checkmark" size={16} color="#fff" />}
                   </View>
-                  <Text style={styles.importantText}>Mark as Important</Text>
+                  <Text style={styles.importantLabel}>Mark as Important</Text>
                 </TouchableOpacity>
                 
                 <TouchableOpacity 
-                  style={styles.saveButton}
+                  style={styles.submitButton}
                   onPress={handleAddReminder}
                   disabled={loading}
                 >
                   <LinearGradient
                     colors={['#2196F3', '#1976D2']}
-                    style={styles.saveButtonGradient}
+                    style={styles.submitButtonGradient}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 0 }}
                   >
                     {loading ? (
                       <ActivityIndicator size="small" color="#fff" />
                     ) : (
-                      <Text style={styles.saveButtonText}>Save Reminder</Text>
+                      <Text style={styles.submitButtonText}>Save Reminder</Text>
                     )}
                   </LinearGradient>
                 </TouchableOpacity>
@@ -566,32 +566,32 @@ export default function FollowUpRemindersScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f7fa',
+    backgroundColor: '#121212',
   },
   scrollView: {
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: 30,
+    paddingBottom: 40,
   },
   centered: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#f5f7fa',
+    backgroundColor: '#121212',
   },
   loadingText: {
     marginTop: 12,
-    color: '#777',
+    color: '#a1a1a6',
     fontSize: 16,
   },
   header: {
     paddingTop: 60,
     paddingBottom: 16,
     paddingHorizontal: 20,
-    backgroundColor: '#fff',
+    backgroundColor: '#1e1e1e',
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: '#2a2a2a',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
@@ -602,41 +602,41 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#333',
+    color: '#f5f5f7',
   },
   headerSubtitle: {
     fontSize: 14,
-    color: '#777',
+    color: '#a1a1a6',
     marginTop: 4,
+    marginBottom: 16,
   },
   headerButtons: {
     position: 'absolute',
-    top: 60,
+    top: 56,
     right: 20,
     flexDirection: 'row',
     alignItems: 'center',
   },
   iconButton: {
-    padding: 8,
-    borderRadius: 20,
-    marginRight: 8,
-    backgroundColor: '#f5f5f5',
-  },
-  activeButton: {
-    backgroundColor: '#555',
-  },
-  addButton: {
-    backgroundColor: '#007AFF',
     width: 40,
     height: 40,
     borderRadius: 20,
+    backgroundColor: '#2a2a2a',
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 1.5,
+    marginLeft: 8,
+  },
+  activeButton: {
+    backgroundColor: '#FF6347',
+  },
+  addButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#007AFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 8,
   },
   errorContainer: {
     flexDirection: 'row',
@@ -654,49 +654,48 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   contentContainer: {
-    flex: 1,
-    paddingTop: 20,
+    margin: 16,
   },
   sectionHeader: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
+    alignItems: 'center',
     marginBottom: 16,
   },
   sectionHeaderLeft: {
     flexDirection: 'row',
     alignItems: 'center',
   },
+  sectionHeaderText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginLeft: 8,
+  },
   sectionHeaderRight: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-  sectionHeaderText: {
-    fontSize: 16,
-    fontWeight: '600',
+  countBadge: {
+    backgroundColor: '#2a2a2a',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
     marginLeft: 8,
   },
-  countBadge: {
-    backgroundColor: '#f0f0f0',
-    borderRadius: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
   countBadgeText: {
+    color: '#f5f5f7',
+    fontWeight: 'bold',
     fontSize: 12,
-    fontWeight: '600',
-    color: '#555',
   },
   remindersList: {
-    paddingHorizontal: 16,
+    marginTop: 8,
   },
   cardContainer: {
     marginBottom: 12,
   },
   reminderCard: {
+    backgroundColor: '#1e1e1e',
     flexDirection: 'row',
-    backgroundColor: '#fff',
     borderRadius: 12,
     padding: 16,
     borderLeftWidth: 5,
@@ -719,8 +718,8 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 8,
   },
   completedCard: {
-    backgroundColor: '#f9f9f9',
-    borderLeftColor: '#ddd',
+    backgroundColor: '#2a2a2a',
+    borderLeftColor: '#3a3a3a',
     opacity: 0.8,
   },
   reminderContent: {
@@ -735,14 +734,14 @@ const styles = StyleSheet.create({
   categoryPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f0f0f0',
+    backgroundColor: '#2a2a2a',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 12,
     alignSelf: 'flex-start',
   },
   completedCategoryPill: {
-    backgroundColor: '#f0f0f0',
+    backgroundColor: '#3a3a3a',
     opacity: 0.7,
   },
   categoryText: {
@@ -754,28 +753,28 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     marginBottom: 6,
-    color: '#333',
+    color: '#f5f5f7',
   },
   completedText: {
     textDecorationLine: 'line-through',
-    color: '#888',
+    color: '#a1a1a6',
   },
   completedDetails: {
-    color: '#999',
+    color: '#a1a1a6',
   },
   reminderDetails: {
     fontSize: 14,
-    color: '#666',
+    color: '#d1d1d6',
     marginBottom: 8,
     lineHeight: 20,
   },
   reminderDate: {
     fontSize: 12,
-    color: '#888',
+    color: '#a1a1a6',
   },
   dateText: {
     fontSize: 12,
-    color: '#888',
+    color: '#a1a1a6',
     fontWeight: '500',
   },
   completeButton: {
@@ -813,22 +812,22 @@ const styles = StyleSheet.create({
     width: 120,
     height: 120,
     marginBottom: 16,
-    opacity: 0.8,
+    opacity: 0.7,
   },
   emptyText: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#888',
+    color: '#a1a1a6',
     marginBottom: 8,
   },
   emptySubtext: {
     fontSize: 14,
-    color: '#aaa',
+    color: '#a1a1a6',
     textAlign: 'center',
     paddingHorizontal: 40,
   },
   emptyTrashButton: {
-    backgroundColor: '#fff',
+    backgroundColor: '#2a2a2a',
     borderRadius: 16,
     paddingVertical: 6,
     paddingHorizontal: 12,
@@ -842,11 +841,11 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: '#fff',
+    backgroundColor: '#1e1e1e',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
@@ -861,7 +860,7 @@ const styles = StyleSheet.create({
   modalHandle: {
     width: 40,
     height: 5,
-    backgroundColor: '#ddd',
+    backgroundColor: '#3a3a3a',
     borderRadius: 3,
     alignSelf: 'center',
     marginBottom: 16,
@@ -875,7 +874,7 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: '#333',
+    color: '#f5f5f7',
   },
   closeButton: {
     padding: 4,
@@ -884,17 +883,18 @@ const styles = StyleSheet.create({
   inputLabel: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#555',
+    color: '#d1d1d6',
     marginBottom: 8,
   },
   input: {
-    backgroundColor: '#f8f8f8',
+    backgroundColor: '#2a2a2a',
     borderRadius: 12,
     padding: 16,
     fontSize: 16,
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: '#eee',
+    borderColor: '#3a3a3a',
+    color: '#f5f5f7',
   },
   textArea: {
     height: 100,
@@ -909,13 +909,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 16,
+    backgroundColor: '#2a2a2a',
   },
   dateIcon: {
     marginRight: 10,
   },
   datePickerText: {
     fontSize: 16,
-    color: '#333',
+    color: '#f5f5f7',
   },
   categoryContainer: {
     flexDirection: 'row',
@@ -948,38 +949,48 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 6,
     borderWidth: 2,
-    borderColor: '#007AFF',
+    borderColor: '#3a3a3a',
     marginRight: 12,
-    alignItems: 'center',
     justifyContent: 'center',
+    alignItems: 'center',
   },
-  checkboxChecked: {
+  checkedBox: {
+    backgroundColor: '#FF6347',
+    borderColor: '#FF6347',
+  },
+  importantLabel: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#d1d1d6',
+  },
+  submitButton: {
     backgroundColor: '#007AFF',
-  },
-  importantText: {
-    fontSize: 16,
-    color: '#333',
-    fontWeight: '500',
-  },
-  saveButton: {
     borderRadius: 12,
-    overflow: 'hidden',
-    marginTop: 10,
-    marginBottom: 20,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    paddingVertical: 14,
+    alignItems: 'center',
+    marginBottom: 10,
   },
-  saveButtonGradient: {
+  submitButtonGradient: {
     padding: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  saveButtonText: {
+  submitButtonText: {
     color: '#fff',
     fontWeight: 'bold',
+    fontSize: 16,
+  },
+  cancelButton: {
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: '#3a3a3a',
+    borderRadius: 12,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  cancelButtonText: {
+    color: '#a1a1a6',
+    fontWeight: '600',
     fontSize: 16,
   },
 }); 

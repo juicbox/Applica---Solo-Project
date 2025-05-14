@@ -1,12 +1,20 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
-import { signOut, User } from 'firebase/auth';
+import { User } from 'firebase/auth';
 import { addDoc, collection, deleteDoc, doc, getDocs, query, Timestamp, updateDoc, where } from 'firebase/firestore';
 import React, { useState } from 'react';
-import { ActivityIndicator, Animated, Button, Dimensions, Easing, FlatList, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { auth, db } from '../../firebase';
+import { ActivityIndicator, Animated, Dimensions, Easing, FlatList, LinearGradient, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { db } from '../../firebase';
 import { useAuth } from '../AuthContext';
+
+// Status colors for visual representation
+const STATUS_COLORS = {
+  Applied: ['#4CAF50', '#2E7D32'],
+  Interview: ['#2196F3', '#1565C0'],
+  Offer: ['#9C27B0', '#6A1B9A'],
+  Rejected: ['#F44336', '#C62828'],
+};
 
 const RECENT_ACTIVITY: { id: string; icon: typeof Ionicons.defaultProps['name']; text: string; page: 'follow-up-reminders' | 'application-details' }[] = [
   { id: '1', icon: 'alarm', text: 'Follow up with Google tomorrow', page: 'follow-up-reminders' },
@@ -63,18 +71,17 @@ export default function DashboardScreen() {
 
   if (loading || fetching) {
     return (
-      <View style={styles.centered}><ActivityIndicator size="large" color="#007AFF" /></View>
+      <View style={styles.centered}>
+        <ActivityIndicator size="large" color="#007AFF" />
+        <Text style={styles.loadingText}>Loading dashboard...</Text>
+      </View>
     );
   }
 
   if (!user) {
-    return null; // Will redirect
+    return null;
   }
 
-  const handleSignOut = async () => {
-    await signOut(auth);
-    router.replace('/login');
-  };
 
   const handleTrashApplication = async (appId: string) => {
     try {
@@ -192,116 +199,203 @@ export default function DashboardScreen() {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32, backgroundColor: '#f8f9fa' }}>
-      <View style={styles.dashboardHeader}>
-        <Text style={styles.header}>Applica Dashboard</Text>
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Applica Dashboard</Text>
+        <Text style={styles.headerSubtitle}>Track your job applications</Text>
         <TouchableOpacity
           style={[styles.trashToggle, showTrash ? styles.trashToggleActive : {}]}
           onPress={() => setShowTrash(!showTrash)}
         >
           <Ionicons name="trash-outline" size={18} color={showTrash ? '#fff' : '#FF6347'} />
-          <Text style={[styles.trashToggleText, showTrash ? styles.trashToggleTextActive : {}]}>{showTrash ? 'Show Active' : 'Show Trash'}</Text>
+          <Text style={[styles.trashToggleText, showTrash ? styles.trashToggleTextActive : {}]}>
+            {showTrash ? 'Active Applications' : 'View Trash'}
+          </Text>
         </TouchableOpacity>
       </View>
-      {showTrash ? (
-        <>
-          <Text style={styles.sectionTitle}>Trashed Applications</Text>
-          {trashedApplications.length === 0 ? (
-            <View style={styles.emptyContainer}>
-              <Ionicons name="trash-bin-outline" size={80} color="#ddd" />
-              <Text style={styles.emptyText}>Trash is empty</Text>
+      
+      {fetchError && (
+        <View style={styles.errorContainer}>
+          <Ionicons name="alert-circle" size={20} color="#fff" />
+          <Text style={styles.errorText}>{fetchError}</Text>
+        </View>
+      )}
+      
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {showTrash ? (
+          // Trash view
+          <View style={styles.contentSection}>
+            <View style={styles.sectionHeader}>
+              <Ionicons name="trash" size={20} color="#FF6347" />
+              <Text style={[styles.sectionTitle, {color: '#FF6347'}]}>Trashed Applications</Text>
             </View>
-          ) : (
-            trashedApplications.map(app => (
-              <View key={app.id} style={[styles.appCard, styles.trashedCard]}> 
-                <View style={styles.cardActions}>
-                  <TouchableOpacity onPress={() => handleRestoreApplication(app.id)}>
-                    <Ionicons name="arrow-undo-outline" size={22} color="#4CAF50" />
-                  </TouchableOpacity>
-                  <TouchableOpacity onPress={() => handleDeleteForever(app.id)}>
-                    <Ionicons name="close-circle" size={22} color="#FF6347" />
-                  </TouchableOpacity>
-                </View>
-                <View style={styles.cardContent}>
-                  <Ionicons name="briefcase" size={32} color="#aaa" style={{ marginBottom: 8 }} />
-                  <Text style={styles.appTitle}>{app.companyName}</Text>
-                  <Text style={styles.appSubtitle}>{app.jobTitle}</Text>
-                  <Text style={styles.appStatus}>{app.status}</Text>
-                </View>
+            
+            {trashedApplications.length === 0 ? (
+              <View style={styles.emptyContainer}>
+                <Ionicons name="trash-bin-outline" size={80} color="#ddd" />
+                <Text style={styles.emptyText}>Trash is empty</Text>
               </View>
-            ))
-          )}
-        </>
-      ) : (
-        <>
-          <View style={styles.statusOverviewRow}>
-            {['Applied', 'Interview', 'Offer', 'Rejected'].map(label => (
-              <View key={label} style={styles.statusOverviewBox}>
-                <Text style={styles.statusOverviewCount}>{statusCounts[label]}</Text>
-                <Text style={styles.statusOverviewLabel}>{label}</Text>
+            ) : (
+              <View style={styles.trashedGrid}>
+                {trashedApplications.map(app => (
+                  <View key={app.id} style={styles.trashedCard}> 
+                    <View style={styles.cardActions}>
+                      <TouchableOpacity 
+                        style={styles.actionButton} 
+                        onPress={() => handleRestoreApplication(app.id)}
+                      >
+                        <Ionicons name="arrow-undo-outline" size={22} color="#4CAF50" />
+                      </TouchableOpacity>
+                      <TouchableOpacity 
+                        style={styles.actionButton} 
+                        onPress={() => handleDeleteForever(app.id)}
+                      >
+                        <Ionicons name="close-circle" size={22} color="#FF6347" />
+                      </TouchableOpacity>
+                    </View>
+                    <View style={styles.cardContent}>
+                      <Ionicons name="briefcase" size={32} color="#aaa" style={{ marginBottom: 8 }} />
+                      <Text style={styles.appTitle}>{app.companyName}</Text>
+                      <Text style={styles.appSubtitle}>{app.jobTitle}</Text>
+                      <View style={[styles.statusBadge, {backgroundColor: '#aaa'}]}>
+                        <Text style={styles.statusBadgeText}>{app.status}</Text>
+                      </View>
+                    </View>
+                  </View>
+                ))}
               </View>
-            ))}
+            )}
           </View>
-          <TouchableOpacity
-            style={styles.addButton}
-            onPress={openModal}
-            activeOpacity={0.85}
-          >
-            <Ionicons name="add" size={20} color="#fff" style={{ marginRight: 8 }} />
-            <Text style={styles.addButtonText}>Add Application</Text>
-          </TouchableOpacity>
-          <View style={styles.cardsScrollContainer}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cardsScroll}>
+        ) : (
+          // Active applications view
+          <>
+            {/* Status Cards */}
+            <View style={styles.metricsRow}>
+              {['Applied', 'Interview', 'Offer', 'Rejected'].map(status => (
+                <View key={status} style={styles.metricCard}>
+                  <LinearGradient
+                    colors={STATUS_COLORS[status as keyof typeof STATUS_COLORS]}
+                    style={styles.metricGradient}
+                  >
+                    <View style={styles.metricIconContainer}>
+                      <Ionicons 
+                        name={
+                          status === 'Applied' ? 'document-text' : 
+                          status === 'Interview' ? 'people' :
+                          status === 'Offer' ? 'checkmark-circle' : 'close-circle'
+                        } 
+                        size={24} 
+                        color="#fff" 
+                      />
+                    </View>
+                    <Text style={styles.metricNumber}>{statusCounts[status]}</Text>
+                    <Text style={styles.metricLabel}>{status}</Text>
+                  </LinearGradient>
+                </View>
+              ))}
+            </View>
+
+            {/* Add Application Button */}
+            <TouchableOpacity
+              style={styles.addButton}
+              onPress={openModal}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="add" size={20} color="#fff" style={{ marginRight: 8 }} />
+              <Text style={styles.addButtonText}>Add Application</Text>
+            </TouchableOpacity>
+
+            {/* Applications List */}
+            <View style={styles.contentSection}>
+              <View style={styles.sectionHeader}>
+                <Ionicons name="briefcase" size={20} color="#333" />
+                <Text style={styles.sectionTitle}>Applications</Text>
+              </View>
+              
               {applications.length === 0 ? (
                 <View style={styles.emptyContainer}>
                   <Ionicons name="briefcase-outline" size={80} color="#ddd" />
-                  <Text style={styles.emptyText}>No applications yet.</Text>
+                  <Text style={styles.emptyText}>No applications yet</Text>
+                  <Text style={styles.emptySubtext}>Add your first job application</Text>
                 </View>
               ) : (
-                applications.map(app => (
-                  <View key={app.id} style={styles.appCard}>
-                    <TouchableOpacity
-                      style={styles.cardTrash}
-                      onPress={() => handleTrashApplication(app.id)}
-                    >
-                      <Ionicons name="trash-outline" size={20} color="#FF6347" />
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={styles.cardContent}
-                      onPress={() => router.push(`/application-details/${app.id}` as any)}
-                      activeOpacity={0.8}
-                    >
-                      <Ionicons name="briefcase" size={32} color="#007AFF" style={{ marginBottom: 8 }} />
-                      <Text style={styles.appTitle}>{app.companyName}</Text>
-                      <Text style={styles.appSubtitle}>{app.jobTitle}</Text>
-                      <Text style={styles.appStatus}>{app.status}</Text>
-                    </TouchableOpacity>
-                  </View>
-                ))
-              )}
-            </ScrollView>
-          </View>
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Recent Activity</Text>
-            <FlatList
-              data={RECENT_ACTIVITY}
-              keyExtractor={item => item.id}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={styles.activityRow}
-                  onPress={() => router.push(`/${item.page}` as const)}
-                  activeOpacity={0.7}
+                <ScrollView 
+                  horizontal 
+                  showsHorizontalScrollIndicator={false} 
+                  contentContainerStyle={styles.cardsScroll}
                 >
-                  <Ionicons name={item.icon} size={20} color="#007AFF" style={{ marginRight: 12 }} />
-                  <Text>{item.text}</Text>
-                </TouchableOpacity>
+                  {applications.map(app => (
+                    <View key={app.id} style={styles.appCard}>
+                      <TouchableOpacity
+                        style={styles.cardTrash}
+                        onPress={() => handleTrashApplication(app.id)}
+                      >
+                        <Ionicons name="trash-outline" size={20} color="#FF6347" />
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.cardContent}
+                        onPress={() => router.push(`/application-details/${app.id}` as any)}
+                        activeOpacity={0.8}
+                      >
+                        <LinearGradient
+                          colors={['rgba(0,122,255,0.2)', 'rgba(0,122,255,0.05)']}
+                          style={styles.cardBackground}
+                        />
+                        <Ionicons name="briefcase" size={32} color="#007AFF" style={{ marginBottom: 8 }} />
+                        <Text style={styles.appTitle}>{app.companyName}</Text>
+                        <Text style={styles.appSubtitle}>{app.jobTitle}</Text>
+                        <View style={[styles.statusBadge, { backgroundColor: STATUS_COLORS[app.status as keyof typeof STATUS_COLORS][0] }]}>
+                          <Text style={styles.statusBadgeText}>{app.status}</Text>
+                        </View>
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                </ScrollView>
               )}
-            />
-          </View>
-        </>
-      )}
-      {fetchError && <Text style={{ color: 'red', marginBottom: 12 }}>{fetchError}</Text>}
-      <Button title="Sign Out" onPress={handleSignOut} color="#d9534f" />
+            </View>
+
+            {/* Recent Activity */}
+            <View style={styles.contentSection}>
+              <View style={styles.sectionHeader}>
+                <Ionicons name="time" size={20} color="#333" />
+                <Text style={styles.sectionTitle}>Recent Activity</Text>
+              </View>
+              
+              <FlatList
+                data={RECENT_ACTIVITY}
+                keyExtractor={item => item.id}
+                scrollEnabled={false}
+                renderItem={({ item }) => (
+                  <TouchableOpacity
+                    style={styles.activityRow}
+                    onPress={() => router.push(`/${item.page}` as const)}
+                    activeOpacity={0.7}
+                  >
+                    <View style={styles.activityIconContainer}>
+                      <Ionicons name={item.icon} size={20} color="#007AFF" />
+                    </View>
+                    <Text style={styles.activityText}>{item.text}</Text>
+                    <Ionicons name="chevron-forward" size={16} color="#bbb" />
+                  </TouchableOpacity>
+                )}
+              />
+            </View>
+            
+            <TouchableOpacity 
+              style={styles.signOutButton} 
+              onPress={handleSignOut}
+            >
+              <Text style={styles.signOutText}>Sign Out</Text>
+            </TouchableOpacity>
+          </>
+        )}
+      </ScrollView>
+      
+      {/* Add Application Modal */}
       <Modal
         animationType="none"
         transparent={true}
@@ -314,115 +408,157 @@ export default function DashboardScreen() {
             transform: [{ scale: modalAnim.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1] }) }],
           }]}
           >
-            <TouchableOpacity style={styles.modalClose} onPress={closeModal} activeOpacity={0.7}>
-              <Ionicons name="close" size={24} color="#bbb" />
-            </TouchableOpacity>
-            <Text style={styles.modalTitle}>Add New Application</Text>
-            {showSuccess ? (
-              <Animated.View style={[styles.successAnimContainer, {
-                opacity: successAnim,
-                transform: [{ scale: successAnim.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }],
-              }]}
-              >
-                <View style={styles.successCircle}>
-                  <Ionicons name="checkmark" size={48} color="#fff" />
-                </View>
-                <Text style={styles.successText}>Application Added!</Text>
-              </Animated.View>
-            ) : (
-              <>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Company Name"
-                  value={companyName}
-                  onChangeText={setCompanyName}
-                  placeholderTextColor="#bbb"
-                />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Job Title"
-                  value={jobTitle}
-                  onChangeText={setJobTitle}
-                  placeholderTextColor="#bbb"
-                />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Application Date (YYYY-MM-DD)"
-                  value={applicationDate}
-                  onChangeText={setApplicationDate}
-                  placeholderTextColor="#bbb"
-                />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Job Link"
-                  value={jobLink}
-                  onChangeText={setJobLink}
-                  placeholderTextColor="#bbb"
-                />
-                <TextInput
-                  style={[styles.input, { height: 80 }]}
-                  placeholder="Notes (max 500 characters)"
-                  value={notes}
-                  onChangeText={setNotes}
-                  multiline
-                  maxLength={500}
-                  placeholderTextColor="#bbb"
-                />
-                <Text style={styles.label}>Status:</Text>
-                <View style={styles.statusRowPolished}>
-                  {STATUS_OPTIONS.map(option => (
-                    <TouchableOpacity
-                      key={option}
-                      style={[styles.statusButtonPolished, status === option && styles.statusButtonPolishedSelected]}
-                      onPress={() => setStatus(option)}
-                      activeOpacity={0.85}
-                    >
-                      <Text style={status === option ? styles.statusTextSelected : styles.statusText}>{option}</Text>
+            <LinearGradient
+              colors={['#ffffff', '#f7f9fc']}
+              style={styles.modalGradient}
+            >
+              <TouchableOpacity style={styles.modalClose} onPress={closeModal} activeOpacity={0.7}>
+                <Ionicons name="close" size={24} color="#bbb" />
+              </TouchableOpacity>
+              
+              <Text style={styles.modalTitle}>Add New Application</Text>
+              
+              {showSuccess ? (
+                <Animated.View style={[styles.successAnimContainer, {
+                  opacity: successAnim,
+                  transform: [{ scale: successAnim.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }],
+                }]}
+                >
+                  <View style={styles.successCircle}>
+                    <Ionicons name="checkmark" size={48} color="#fff" />
+                  </View>
+                  <Text style={styles.successText}>Application Added!</Text>
+                </Animated.View>
+              ) : (
+                <>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Company Name"
+                    value={companyName}
+                    onChangeText={setCompanyName}
+                    placeholderTextColor="#bbb"
+                  />
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Job Title"
+                    value={jobTitle}
+                    onChangeText={setJobTitle}
+                    placeholderTextColor="#bbb"
+                  />
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Application Date (YYYY-MM-DD)"
+                    value={applicationDate}
+                    onChangeText={setApplicationDate}
+                    placeholderTextColor="#bbb"
+                  />
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Job Link"
+                    value={jobLink}
+                    onChangeText={setJobLink}
+                    placeholderTextColor="#bbb"
+                  />
+                  <TextInput
+                    style={[styles.input, { height: 80 }]}
+                    placeholder="Notes (max 500 characters)"
+                    value={notes}
+                    onChangeText={setNotes}
+                    multiline
+                    maxLength={500}
+                    placeholderTextColor="#bbb"
+                  />
+                  
+                  <Text style={styles.label}>Status:</Text>
+                  <View style={styles.statusContainer}>
+                    {STATUS_OPTIONS.map(option => (
+                      <TouchableOpacity
+                        key={option}
+                        style={[
+                          styles.statusButton, 
+                          status === option && {
+                            backgroundColor: STATUS_COLORS[option as keyof typeof STATUS_COLORS][0] 
+                          }
+                        ]}
+                        onPress={() => setStatus(option)}
+                        activeOpacity={0.85}
+                      >
+                        <Text style={status === option ? styles.statusTextSelected : styles.statusText}>
+                          {option}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                  
+                  <View style={styles.modalDivider} />
+                  
+                  {addLoading ? (
+                    <ActivityIndicator size="large" color="#007AFF" style={{ marginTop: 16 }} />
+                  ) : (
+                    <TouchableOpacity style={styles.modalButton} onPress={handleSaveApplication} activeOpacity={0.9}>
+                      <LinearGradient
+                        colors={['#007AFF', '#0066CC']}
+                        style={styles.buttonGradient}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 0 }}
+                      >
+                        <Text style={styles.modalButtonText}>SAVE</Text>
+                      </LinearGradient>
                     </TouchableOpacity>
-                  ))}
-                </View>
-                <View style={styles.modalDivider} />
-                {addLoading ? (
-                  <ActivityIndicator size="large" color="#007AFF" style={{ marginTop: 16 }} />
-                ) : (
-                  <TouchableOpacity style={styles.modalButton} onPress={handleSaveApplication} activeOpacity={0.9}>
-                    <Text style={styles.modalButtonText}>SAVE</Text>
-                  </TouchableOpacity>
-                )}
-              </>
-            )}
-            <TouchableOpacity style={[styles.modalButton, styles.modalButtonSecondary]} onPress={closeModal} activeOpacity={0.9}>
-              <Text style={[styles.modalButtonText, styles.modalButtonTextSecondary]}>CANCEL</Text>
-            </TouchableOpacity>
+                  )}
+                </>
+              )}
+              
+              <TouchableOpacity style={styles.modalButtonSecondary} onPress={closeModal} activeOpacity={0.9}>
+                <Text style={styles.modalButtonTextSecondary}>CANCEL</Text>
+              </TouchableOpacity>
+            </LinearGradient>
           </Animated.View>
         </View>
       </Modal>
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: '#f5f7fa',
   },
-  dashboardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 16,
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 40,
+  },
+  header: {
+    paddingTop: 60,
+    paddingBottom: 16,
     paddingHorizontal: 20,
     backgroundColor: '#fff',
     borderBottomWidth: 1,
     borderBottomColor: '#eee',
-    marginBottom: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 3,
   },
-  header: {
+  headerTitle: {
     fontSize: 24,
     fontWeight: 'bold',
     color: '#333',
   },
+  headerSubtitle: {
+    fontSize: 14,
+    color: '#777',
+    marginTop: 4,
+    marginBottom: 16,
+  },
   trashToggle: {
+    position: 'absolute',
+    top: 60,
+    right: 20,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#f0f0f0',
@@ -436,106 +572,182 @@ const styles = StyleSheet.create({
   trashToggleText: {
     color: '#FF6347',
     marginLeft: 6,
-    fontWeight: 'bold',
+    fontWeight: '600',
+    fontSize: 12,
   },
   trashToggleTextActive: {
     color: '#fff',
   },
-  statusOverviewRow: {
+  loadingText: {
+    marginTop: 12,
+    color: '#777',
+    fontSize: 16,
+  },
+  errorContainer: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 20,
-    gap: 8,
-    paddingHorizontal: 16,
-  },
-  statusOverviewBox: {
-    flex: 1,
-    backgroundColor: '#fff',
-    borderRadius: 10,
     alignItems: 'center',
-    paddingVertical: 16,
-    marginHorizontal: 4,
-    elevation: 1,
+    backgroundColor: '#FF6347',
+    margin: 16,
+    marginTop: 20,
+    padding: 12,
+    borderRadius: 8,
+  },
+  errorText: {
+    color: '#fff',
+    marginLeft: 8,
+    flex: 1,
+    fontWeight: '500',
+  },
+  contentSection: {
+    marginHorizontal: 16,
+    marginBottom: 20,
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 16,
+    elevation: 2,
     shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
   },
-  statusOverviewCount: {
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  sectionTitle: {
     fontWeight: 'bold',
-    fontSize: 18,
-    color: '#007AFF',
-  },
-  statusOverviewLabel: {
+    fontSize: 16,
     color: '#333',
-    fontSize: 13,
-    marginTop: 2,
+    marginLeft: 8,
+  },
+  metricsRow: {
+    flexDirection: 'row',
+    marginHorizontal: 16,
+    marginVertical: 20,
+  },
+  metricCard: {
+    flex: 1,
+    borderRadius: 12,
+    overflow: 'hidden',
+    marginHorizontal: 4,
+    height: 100,
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 3,
+  },
+  metricGradient: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 12,
+  },
+  metricIconContainer: {
+    marginBottom: 8,
+  },
+  metricNumber: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  metricLabel: {
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.8)',
+    textAlign: 'center',
   },
   addButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: '#007AFF',
     borderRadius: 24,
     paddingVertical: 12,
     paddingHorizontal: 24,
-    alignSelf: 'center',
-    marginBottom: 24,
-    marginTop: 8,
-    elevation: 2,
+    marginHorizontal: 16,
+    marginBottom: 20,
+    elevation: 3,
     shadowColor: '#000',
-    shadowOpacity: 0.08,
-    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 3,
   },
   addButtonText: {
     color: '#fff',
     fontWeight: 'bold',
     fontSize: 16,
   },
-  cardsScrollContainer: {
-    marginBottom: 24,
-  },
   cardsScroll: {
-    paddingLeft: 16,
-    paddingRight: 8,
-    alignItems: 'center',
+    paddingRight: 16,
+  },
+  trashedGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
   },
   appCard: {
     width: windowWidth * 0.7,
-    minWidth: 260,
-    maxWidth: 340,
+    minWidth: 240,
+    maxWidth: 320,
     backgroundColor: '#fff',
     borderRadius: 16,
     marginRight: 16,
+    marginBottom: 8,
     padding: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
     elevation: 3,
     shadowColor: '#000',
-    shadowOpacity: 0.08,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
     shadowRadius: 4,
     position: 'relative',
+    overflow: 'hidden',
   },
   trashedCard: {
-    opacity: 0.7,
+    width: '48%',
+    backgroundColor: '#f9f9f9',
+    borderRadius: 16,
+    marginBottom: 16,
+    padding: 16,
+    elevation: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    position: 'relative',
+    opacity: 0.85,
+  },
+  cardBackground: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 16,
   },
   cardActions: {
     position: 'absolute',
-    top: 10,
-    right: 10,
+    top: 8,
+    right: 8,
     flexDirection: 'row',
-    gap: 12,
     zIndex: 2,
+  },
+  actionButton: {
+    marginLeft: 8,
+    padding: 2,
   },
   cardTrash: {
     position: 'absolute',
     top: 10,
     right: 10,
     zIndex: 2,
+    padding: 4,
   },
   cardContent: {
-    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     width: '100%',
+    paddingVertical: 10,
   },
   appTitle: {
     fontWeight: 'bold',
@@ -546,212 +758,205 @@ const styles = StyleSheet.create({
   },
   appSubtitle: {
     color: '#555',
-    fontSize: 15,
-    marginBottom: 2,
+    fontSize: 14,
+    marginBottom: 8,
     textAlign: 'center',
   },
-  appStatus: {
-    color: '#007AFF',
+  statusBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 12,
+    marginTop: 4,
+  },
+  statusBadgeText: {
+    color: '#fff',
     fontWeight: 'bold',
-    fontSize: 14,
-    marginTop: 2,
-    textAlign: 'center',
+    fontSize: 12,
   },
   emptyContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 40,
-    width: '100%',
+    paddingVertical: 30,
   },
   emptyText: {
     fontSize: 18,
     fontWeight: '600',
     color: '#888',
     marginTop: 12,
-    marginBottom: 8,
-    textAlign: 'center',
   },
-  section: {
-    marginBottom: 24,
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    padding: 16,
-    marginHorizontal: 16,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 2,
-    elevation: 1,
-  },
-  sectionTitle: {
-    fontWeight: 'bold',
-    fontSize: 16,
-    marginBottom: 12,
-    color: '#333',
+  emptySubtext: {
+    fontSize: 14,
+    color: '#aaa',
+    marginTop: 4,
   },
   activityRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    backgroundColor: '#fafafa',
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 8,
+  },
+  activityIconContainer: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(0,122,255,0.1)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  activityText: {
+    flex: 1,
+    fontSize: 14,
+    color: '#444',
   },
   centered: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#f8f9fa',
+    backgroundColor: '#f5f7fa',
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.18)',
+    backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'center',
     alignItems: 'center',
-    zIndex: 100,
   },
   modalContent: {
-    backgroundColor: 'linear-gradient(135deg, #fafdff 0%, #f3f6fa 100%)',
-    borderRadius: 22,
-    paddingVertical: 38,
-    paddingHorizontal: 32,
-    width: '100%',
+    width: '90%',
     maxWidth: 400,
-    minWidth: 0,
-    borderWidth: 1,
-    borderColor: '#e3e6ea',
-    elevation: 12,
+    borderRadius: 20,
+    overflow: 'hidden',
+    elevation: 20,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.13,
-    shadowRadius: 24,
-    alignItems: 'stretch',
-    position: 'relative',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.3,
+    shadowRadius: 20,
+  },
+  modalGradient: {
+    padding: 24,
+    paddingTop: 30,
   },
   modalClose: {
     position: 'absolute',
-    top: 18,
-    right: 18,
+    top: 16,
+    right: 16,
     zIndex: 2,
     padding: 4,
   },
-  modalDivider: {
-    height: 1,
-    backgroundColor: '#e3e6ea',
-    marginVertical: 18,
-    borderRadius: 1,
-  },
   modalTitle: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: 'bold',
-    marginBottom: 32,
+    marginBottom: 24,
     textAlign: 'center',
-    color: '#1a1a1a',
-    letterSpacing: 0.5,
+    color: '#333',
   },
   input: {
-    backgroundColor: '#f7f8fa',
-    borderRadius: 14,
+    backgroundColor: '#f5f5f5',
+    borderRadius: 10,
     padding: 16,
+    marginBottom: 16,
     fontSize: 16,
-    marginBottom: 20,
     borderWidth: 1,
-    borderColor: '#e3e6ea',
+    borderColor: '#eee',
   },
   label: {
-    alignSelf: 'flex-start',
-    fontWeight: 'bold',
-    marginBottom: 10,
-    color: '#444',
-    fontSize: 15,
+    fontSize: 16,
+    fontWeight: '500',
+    marginBottom: 12,
+    color: '#555',
   },
-  statusRowPolished: {
+  statusContainer: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginBottom: 24,
-    gap: 8,
-    justifyContent: 'center',
-    paddingHorizontal: 0,
+    justifyContent: 'space-between',
+    marginBottom: 20,
   },
-  statusButtonPolished: {
-    paddingVertical: 8,
-    paddingHorizontal: 18,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: '#e3e6ea',
-    backgroundColor: '#f7f8fa',
-    marginHorizontal: 2,
-    minWidth: 70,
+  statusButton: {
+    flex: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    borderRadius: 8,
     alignItems: 'center',
-    marginBottom: 8,
-    elevation: 1,
-    shadowColor: '#007AFF',
-    shadowOpacity: 0.04,
-    shadowRadius: 1,
-  },
-  statusButtonPolishedSelected: {
-    backgroundColor: '#007AFF',
-    borderColor: '#007AFF',
-    shadowColor: '#007AFF',
-    shadowOpacity: 0.12,
-    shadowRadius: 2,
+    backgroundColor: '#f0f0f0',
+    marginHorizontal: 4,
   },
   statusText: {
-    color: '#333',
+    color: '#555',
     fontWeight: '500',
-    fontSize: 15,
+    fontSize: 13,
   },
   statusTextSelected: {
     color: '#fff',
     fontWeight: 'bold',
-    fontSize: 15,
+  },
+  modalDivider: {
+    height: 1,
+    backgroundColor: '#e3e6ea',
+    marginVertical: 20,
   },
   modalButton: {
-    borderRadius: 12,
+    borderRadius: 10,
+    overflow: 'hidden',
+    marginBottom: 12,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+  },
+  buttonGradient: {
     paddingVertical: 16,
     alignItems: 'center',
-    marginBottom: 14,
-    backgroundColor: '#007AFF',
-    shadowColor: '#007AFF',
-    shadowOpacity: 0.10,
-    shadowRadius: 2,
-    elevation: 1,
   },
   modalButtonText: {
     color: '#fff',
     fontWeight: 'bold',
-    fontSize: 17,
-    letterSpacing: 1,
+    fontSize: 16,
   },
   modalButtonSecondary: {
-    backgroundColor: '#f3f3f3',
+    backgroundColor: 'transparent',
     borderWidth: 1,
-    borderColor: '#e3e6ea',
+    borderColor: '#ccc',
+    borderRadius: 10,
+    paddingVertical: 15,
+    alignItems: 'center',
   },
   modalButtonTextSecondary: {
-    color: '#888',
+    color: '#777',
+    fontWeight: '600',
+    fontSize: 16,
   },
   successAnimContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 40,
+    paddingVertical: 30,
   },
   successCircle: {
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#4BB543',
+    backgroundColor: '#4CAF50',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 18,
-    shadowColor: '#4BB543',
-    shadowOpacity: 0.18,
-    shadowRadius: 8,
-    elevation: 4,
+    marginBottom: 16,
   },
   successText: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: 'bold',
     color: '#333',
-    marginTop: 8,
-    textAlign: 'center',
+  },
+  signOutButton: {
+    backgroundColor: '#f1f1f1',
+    borderRadius: 10,
+    paddingVertical: 12,
+    alignItems: 'center',
+    marginHorizontal: 16,
+    marginTop: 10,
+  },
+  signOutText: {
+    color: '#d9534f',
+    fontSize: 16,
+    fontWeight: '600',
   },
 }); 

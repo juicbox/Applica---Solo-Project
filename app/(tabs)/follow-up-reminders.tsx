@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useFocusEffect } from '@react-navigation/native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { addDoc, collection, deleteDoc, doc, getDocs, query, Timestamp, updateDoc, where } from 'firebase/firestore';
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Image, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
+import { ActivityIndicator, Alert, Dimensions, Image, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
 import { db } from '../../firebase';
 import { useAuth } from '../AuthContext';
 
@@ -14,6 +15,9 @@ const REMINDER_CATEGORIES = [
   { id: 'followup', label: 'Follow Up', icon: 'chatbubbles' as const, color: '#2196F3' },
   { id: 'general', label: 'General', icon: 'bookmark' as const, color: '#9C27B0' },
 ];
+
+// Screen dimensions for responsive design
+const { width: screenWidth } = Dimensions.get('window');
 
 export default function FollowUpRemindersScreen() {
   const { user } = useAuth() as { user: any, loading: boolean };
@@ -223,13 +227,20 @@ export default function FollowUpRemindersScreen() {
   };
 
   if (loading && reminders.length === 0 && completedReminders.length === 0) {
-    return <View style={styles.centered}><ActivityIndicator size="large" color="#007AFF" /></View>;
+    return (
+      <View style={styles.centered}>
+        <ActivityIndicator size="large" color="#007AFF" />
+        <Text style={styles.loadingText}>Loading reminders...</Text>
+      </View>
+    );
   }
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>My Reminders</Text>
+        <Text style={styles.headerSubtitle}>Track and organize your follow-ups</Text>
+        
         <View style={styles.headerButtons}>
           <TouchableOpacity 
             style={[styles.iconButton, showTrash ? styles.activeButton : {}]} 
@@ -246,143 +257,165 @@ export default function FollowUpRemindersScreen() {
         </View>
       </View>
       
-      {error && <Text style={styles.errorText}>{error}</Text>}
-      
-      {!showTrash ? (
-        <View style={styles.contentContainer}>
-          <View style={styles.sectionHeader}>
-            <View style={styles.sectionHeaderLeft}>
-              <Ionicons name="list" size={20} color="#007AFF" />
-              <Text style={styles.sectionHeaderText}>Active Reminders</Text>
-            </View>
-            <Text style={styles.countBadge}>{reminders.length}</Text>
-          </View>
-          
-          {reminders.length === 0 ? (
-            <View style={styles.emptyContainer}>
-              <Image 
-                source={require('../../assets/images/icon.png')} 
-                style={styles.emptyImage}
-              />
-              <Text style={styles.emptyText}>No active reminders</Text>
-              <Text style={styles.emptySubtext}>Tap the + button to add your first reminder</Text>
-            </View>
-          ) : (
-            <FlatList
-              data={reminders}
-              keyExtractor={item => item.id}
-              renderItem={({ item }) => (
-                <View style={[styles.cardContainer]}>
-                  <View style={[styles.reminderCard, 
-                    { borderLeftColor: item.color || '#007AFF' },
-                    item.isImportant && styles.importantCard
-                  ]}>
-                    {item.isImportant && (
-                      <View style={styles.importantBadge}>
-                        <Ionicons name="alert" size={12} color="#fff" />
-                      </View>
-                    )}
-                    <View style={styles.reminderContent}>
-                      <View style={styles.reminderHeader}>
-                        <View style={styles.categoryPill}>
-                          <Ionicons 
-                            name={(REMINDER_CATEGORIES.find(cat => cat.id === item.category)?.icon || 'bookmark') as any} 
-                            size={12} 
-                            color={item.categoryColor || '#007AFF'} 
-                          />
-                          <Text style={[styles.categoryText, {color: item.categoryColor || '#007AFF'}]}>
-                            {item.categoryLabel || 'Reminder'}
-                          </Text>
-                        </View>
-                        <Text style={styles.dateText}>
-                          {getFormattedDate(item.reminderDate, 'short')}
-                        </Text>
-                      </View>
-                      <Text style={styles.reminderText}>{item.text}</Text>
-                      {item.details ? <Text style={styles.reminderDetails}>{item.details}</Text> : null}
-                      <Text style={styles.reminderDate}>
-                        <Ionicons name="time-outline" size={12} color="#888" /> 
-                        Created {getFormattedDate(item.createdAt, 'short')}
-                      </Text>
-                    </View>
-                    <TouchableOpacity 
-                      style={styles.completeButton}
-                      onPress={() => handleMarkAsDone(item.id)}
-                    >
-                      <Ionicons name="checkmark-circle" size={24} color="#4CAF50" />
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              )}
-              contentContainerStyle={styles.listContent}
-            />
-          )}
-        </View>
-      ) : (
-        <View style={styles.contentContainer}>
-          <View style={styles.sectionHeader}>
-            <View style={styles.sectionHeaderLeft}>
-              <Ionicons name="trash" size={20} color="#FF6347" />
-              <Text style={[styles.sectionHeaderText, {color: '#FF6347'}]}>Completed Reminders</Text>
-            </View>
-            <View style={styles.sectionHeaderRight}>
-              {completedReminders.length > 0 && (
-                <TouchableOpacity 
-                  style={styles.emptyTrashButton}
-                  onPress={handleEmptyTrash}
-                >
-                  <Text style={styles.emptyTrashText}>Empty All</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          </View>
-          
-          {completedReminders.length === 0 ? (
-            <View style={styles.emptyContainer}>
-              <Ionicons name="trash-bin-outline" size={80} color="#ddd" />
-              <Text style={styles.emptyText}>Trash is empty</Text>
-            </View>
-          ) : (
-            <FlatList
-              data={completedReminders}
-              keyExtractor={item => item.id}
-              renderItem={({ item }) => (
-                <View style={styles.cardContainer}>
-                  <View style={[styles.reminderCard, styles.completedCard]}>
-                    <View style={styles.reminderContent}>
-                      <View style={styles.reminderHeader}>
-                        <View style={[styles.categoryPill, styles.completedCategoryPill]}>
-                          <Ionicons 
-                            name={(REMINDER_CATEGORIES.find(cat => cat.id === item.category)?.icon || 'bookmark') as any} 
-                            size={12} 
-                            color="#888" 
-                          />
-                          <Text style={[styles.categoryText, {color: '#888'}]}>
-                            {item.categoryLabel || 'Reminder'}
-                          </Text>
-                        </View>
-                      </View>
-                      <Text style={[styles.reminderText, styles.completedText]}>{item.text}</Text>
-                      {item.details ? <Text style={[styles.reminderDetails, styles.completedDetails]}>{item.details}</Text> : null}
-                      <Text style={styles.reminderDate}>
-                        <Ionicons name="checkmark-circle" size={12} color="#4CAF50" /> 
-                        Completed {getFormattedDate(item.completedAt)}
-                      </Text>
-                    </View>
-                    <TouchableOpacity 
-                      style={styles.deleteButton}
-                      onPress={() => handleDeleteForever(item.id)}
-                    >
-                      <Ionicons name="close-circle" size={24} color="#FF6347" />
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              )}
-              contentContainerStyle={styles.listContent}
-            />
-          )}
+      {error && (
+        <View style={styles.errorContainer}>
+          <Ionicons name="alert-circle" size={20} color="#fff" />
+          <Text style={styles.errorText}>{error}</Text>
         </View>
       )}
+      
+      <ScrollView 
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {!showTrash ? (
+          <View style={styles.contentContainer}>
+            <View style={styles.sectionHeader}>
+              <View style={styles.sectionHeaderLeft}>
+                <Ionicons name="list" size={20} color="#2196F3" />
+                <Text style={[styles.sectionHeaderText, {color: '#2196F3'}]}>Active Reminders</Text>
+              </View>
+              <View style={styles.countBadge}>
+                <Text style={styles.countBadgeText}>{reminders.length}</Text>
+              </View>
+            </View>
+            
+            {reminders.length === 0 ? (
+              <View style={styles.emptyContainer}>
+                <Image 
+                  source={require('../../assets/images/icon.png')} 
+                  style={styles.emptyImage}
+                />
+                <Text style={styles.emptyText}>No active reminders</Text>
+                <Text style={styles.emptySubtext}>Tap the + button to add your first reminder</Text>
+              </View>
+            ) : (
+              <View style={styles.remindersList}>
+                {reminders.map(item => (
+                  <View key={item.id} style={styles.cardContainer}>
+                    <View style={[
+                      styles.reminderCard, 
+                      { borderLeftColor: item.color || '#007AFF' },
+                      item.isImportant && styles.importantCard
+                    ]}>
+                      {item.isImportant && (
+                        <View style={styles.importantBadge}>
+                          <Ionicons name="alert" size={12} color="#fff" />
+                        </View>
+                      )}
+                      
+                      <View style={styles.reminderContent}>
+                        <View style={styles.reminderHeader}>
+                          <View style={styles.categoryPill}>
+                            <Ionicons 
+                              name={(REMINDER_CATEGORIES.find(cat => cat.id === item.category)?.icon || 'bookmark') as any} 
+                              size={12} 
+                              color={item.categoryColor || '#007AFF'} 
+                            />
+                            <Text style={[styles.categoryText, {color: item.categoryColor || '#007AFF'}]}>
+                              {item.categoryLabel || 'Reminder'}
+                            </Text>
+                          </View>
+                          <Text style={styles.dateText}>
+                            {getFormattedDate(item.reminderDate, 'short')}
+                          </Text>
+                        </View>
+                        
+                        <Text style={styles.reminderText}>{item.text}</Text>
+                        {item.details ? <Text style={styles.reminderDetails}>{item.details}</Text> : null}
+                        
+                        <Text style={styles.reminderDate}>
+                          <Ionicons name="time-outline" size={12} color="#888" /> 
+                          Created {getFormattedDate(item.createdAt, 'short')}
+                        </Text>
+                      </View>
+                      
+                      <TouchableOpacity 
+                        style={styles.completeButton}
+                        onPress={() => handleMarkAsDone(item.id)}
+                      >
+                        <LinearGradient
+                          colors={['#4CAF50', '#2E7D32']}
+                          style={styles.completeButtonGradient}
+                        >
+                          <Ionicons name="checkmark" size={16} color="#fff" />
+                        </LinearGradient>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+        ) : (
+          <View style={styles.contentContainer}>
+            <View style={styles.sectionHeader}>
+              <View style={styles.sectionHeaderLeft}>
+                <Ionicons name="trash" size={20} color="#FF6347" />
+                <Text style={[styles.sectionHeaderText, {color: '#FF6347'}]}>Completed Reminders</Text>
+              </View>
+              <View style={styles.sectionHeaderRight}>
+                {completedReminders.length > 0 && (
+                  <TouchableOpacity 
+                    style={styles.emptyTrashButton}
+                    onPress={handleEmptyTrash}
+                  >
+                    <Text style={styles.emptyTrashText}>Empty All</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            </View>
+            
+            {completedReminders.length === 0 ? (
+              <View style={styles.emptyContainer}>
+                <Ionicons name="trash-bin-outline" size={80} color="#ddd" />
+                <Text style={styles.emptyText}>Trash is empty</Text>
+              </View>
+            ) : (
+              <View style={styles.remindersList}>
+                {completedReminders.map(item => (
+                  <View key={item.id} style={styles.cardContainer}>
+                    <View style={[styles.reminderCard, styles.completedCard]}>
+                      <View style={styles.reminderContent}>
+                        <View style={styles.reminderHeader}>
+                          <View style={[styles.categoryPill, styles.completedCategoryPill]}>
+                            <Ionicons 
+                              name={(REMINDER_CATEGORIES.find(cat => cat.id === item.category)?.icon || 'bookmark') as any} 
+                              size={12} 
+                              color="#888" 
+                            />
+                            <Text style={[styles.categoryText, {color: '#888'}]}>
+                              {item.categoryLabel || 'Reminder'}
+                            </Text>
+                          </View>
+                        </View>
+                        <Text style={[styles.reminderText, styles.completedText]}>{item.text}</Text>
+                        {item.details ? <Text style={[styles.reminderDetails, styles.completedDetails]}>{item.details}</Text> : null}
+                        <Text style={styles.reminderDate}>
+                          <Ionicons name="checkmark-circle" size={12} color="#4CAF50" /> 
+                          Completed {getFormattedDate(item.completedAt)}
+                        </Text>
+                      </View>
+                      <TouchableOpacity 
+                        style={styles.deleteButton}
+                        onPress={() => handleDeleteForever(item.id)}
+                      >
+                        <LinearGradient
+                          colors={['#FF6347', '#C62828']}
+                          style={styles.deleteButtonGradient}
+                        >
+                          <Ionicons name="trash" size={16} color="#fff" />
+                        </LinearGradient>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+        )}
+      </ScrollView>
       
       {/* Add Reminder Modal - Bottom Sheet */}
       <Modal
@@ -445,8 +478,13 @@ export default function FollowUpRemindersScreen() {
                     style={styles.datePickerButton}
                     onPress={() => setShowDatePicker(true)}
                   >
-                    <Ionicons name="calendar-outline" size={20} color="#007AFF" style={styles.dateIcon} />
-                    <Text style={styles.datePickerText}>{reminderDate.toDateString()}</Text>
+                    <LinearGradient
+                      colors={['#f8f9fa', '#f0f0f0']}
+                      style={styles.datePickerGradient}
+                    >
+                      <Ionicons name="calendar-outline" size={20} color="#007AFF" style={styles.dateIcon} />
+                      <Text style={styles.datePickerText}>{reminderDate.toDateString()}</Text>
+                    </LinearGradient>
                   </TouchableOpacity>
                 )}
                 {showDatePicker && Platform.OS !== 'web' && (
@@ -466,6 +504,7 @@ export default function FollowUpRemindersScreen() {
                       key={category.id}
                       style={[
                         styles.categoryButton,
+                        {borderColor: category.color},
                         selectedCategory === category.id && { backgroundColor: category.color }
                       ]}
                       onPress={() => setSelectedCategory(category.id)}
@@ -478,7 +517,7 @@ export default function FollowUpRemindersScreen() {
                       <Text 
                         style={[
                           styles.categoryButtonText,
-                          selectedCategory === category.id && { color: '#fff' }
+                          {color: selectedCategory === category.id ? '#fff' : category.color}
                         ]}
                       >
                         {category.label}
@@ -502,11 +541,18 @@ export default function FollowUpRemindersScreen() {
                   onPress={handleAddReminder}
                   disabled={loading}
                 >
-                  {loading ? (
-                    <ActivityIndicator size="small" color="#fff" />
-                  ) : (
-                    <Text style={styles.saveButtonText}>Save Reminder</Text>
-                  )}
+                  <LinearGradient
+                    colors={['#2196F3', '#1976D2']}
+                    style={styles.saveButtonGradient}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                  >
+                    {loading ? (
+                      <ActivityIndicator size="small" color="#fff" />
+                    ) : (
+                      <Text style={styles.saveButtonText}>Save Reminder</Text>
+                    )}
+                  </LinearGradient>
                 </TouchableOpacity>
               </ScrollView>
             </View>
@@ -522,33 +568,51 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f5f7fa',
   },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 30,
+  },
   centered: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: '#f5f7fa',
+  },
+  loadingText: {
+    marginTop: 12,
+    color: '#777',
+    fontSize: 16,
   },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 16,
+    paddingTop: 60,
+    paddingBottom: 16,
     paddingHorizontal: 20,
     backgroundColor: '#fff',
     borderBottomWidth: 1,
     borderBottomColor: '#eee',
-    elevation: 2,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 3,
+    elevation: 3,
+    position: 'relative',
   },
   headerTitle: {
     fontSize: 24,
     fontWeight: 'bold',
     color: '#333',
   },
+  headerSubtitle: {
+    fontSize: 14,
+    color: '#777',
+    marginTop: 4,
+  },
   headerButtons: {
+    position: 'absolute',
+    top: 60,
+    right: 20,
     flexDirection: 'row',
     alignItems: 'center',
   },
@@ -574,17 +638,31 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 1.5,
   },
+  errorContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FF6347',
+    margin: 16,
+    marginTop: 20,
+    padding: 12,
+    borderRadius: 8,
+  },
+  errorText: {
+    color: '#fff',
+    marginLeft: 8,
+    flex: 1,
+    fontWeight: '500',
+  },
   contentContainer: {
     flex: 1,
-    paddingTop: 8,
+    paddingTop: 20,
   },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingVertical: 12,
-    marginBottom: 8,
+    marginBottom: 16,
   },
   sectionHeaderLeft: {
     flexDirection: 'row',
@@ -597,44 +675,21 @@ const styles = StyleSheet.create({
   sectionHeaderText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#007AFF',
     marginLeft: 8,
   },
   countBadge: {
     backgroundColor: '#f0f0f0',
     borderRadius: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  countBadgeText: {
     fontSize: 12,
+    fontWeight: '600',
     color: '#555',
-    fontWeight: '600',
   },
-  listContent: {
+  remindersList: {
     paddingHorizontal: 16,
-    paddingBottom: 40,
-  },
-  emptyContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 50,
-  },
-  emptyImage: {
-    width: 120,
-    height: 120,
-    marginBottom: 16,
-    opacity: 0.8,
-  },
-  emptyText: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#888',
-    marginBottom: 8,
-  },
-  emptySubtext: {
-    fontSize: 14,
-    color: '#aaa',
-    textAlign: 'center',
-    paddingHorizontal: 40,
   },
   cardContainer: {
     marginBottom: 12,
@@ -726,12 +781,64 @@ const styles = StyleSheet.create({
   completeButton: {
     marginLeft: 12,
     alignSelf: 'center',
-    padding: 4,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    overflow: 'hidden',
+  },
+  completeButtonGradient: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   deleteButton: {
     marginLeft: 12,
     alignSelf: 'center',
-    padding: 4,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    overflow: 'hidden',
+  },
+  deleteButtonGradient: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 40,
+  },
+  emptyImage: {
+    width: 120,
+    height: 120,
+    marginBottom: 16,
+    opacity: 0.8,
+  },
+  emptyText: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#888',
+    marginBottom: 8,
+  },
+  emptySubtext: {
+    fontSize: 14,
+    color: '#aaa',
+    textAlign: 'center',
+    paddingHorizontal: 40,
+  },
+  emptyTrashButton: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: '#FF6347',
+  },
+  emptyTrashText: {
+    color: '#FF6347',
+    fontSize: 12,
+    fontWeight: '600',
   },
   modalOverlay: {
     flex: 1,
@@ -794,14 +901,14 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   datePickerButton: {
+    borderRadius: 12,
+    marginBottom: 20,
+    overflow: 'hidden',
+  },
+  datePickerGradient: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f8f8f8',
-    borderRadius: 12,
     padding: 16,
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: '#eee',
   },
   dateIcon: {
     marginRight: 10,
@@ -819,12 +926,11 @@ const styles = StyleSheet.create({
   categoryButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f8f8f8',
+    backgroundColor: 'transparent',
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#eee',
   },
   categoryButtonText: {
     fontSize: 14,
@@ -856,11 +962,8 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   saveButton: {
-    backgroundColor: '#007AFF',
     borderRadius: 12,
-    padding: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
+    overflow: 'hidden',
     marginTop: 10,
     marginBottom: 20,
     elevation: 2,
@@ -869,31 +972,14 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
   },
+  saveButtonGradient: {
+    padding: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   saveButtonText: {
     color: '#fff',
     fontWeight: 'bold',
     fontSize: 16,
-  },
-  errorText: {
-    color: '#FF6347',
-    textAlign: 'center',
-    padding: 10,
-    backgroundColor: '#FFF5F5',
-    marginHorizontal: 16,
-    marginTop: 8,
-    borderRadius: 6,
-  },
-  emptyTrashButton: {
-    backgroundColor: '#fff',
-    borderRadius: 16,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: '#FF6347',
-  },
-  emptyTrashText: {
-    color: '#FF6347',
-    fontSize: 12,
-    fontWeight: '600',
   },
 }); 

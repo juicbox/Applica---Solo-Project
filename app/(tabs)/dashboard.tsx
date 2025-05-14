@@ -1,19 +1,20 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { User } from 'firebase/auth';
+import { getAuth, signOut, User } from 'firebase/auth';
 import { addDoc, collection, deleteDoc, doc, getDocs, query, Timestamp, updateDoc, where } from 'firebase/firestore';
 import React, { useState } from 'react';
-import { ActivityIndicator, Animated, Dimensions, Easing, FlatList, LinearGradient, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Animated, Dimensions, Easing, FlatList, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { db } from '../../firebase';
 import { useAuth } from '../AuthContext';
 
 // Status colors for visual representation
 const STATUS_COLORS = {
-  Applied: ['#4CAF50', '#2E7D32'],
-  Interview: ['#2196F3', '#1565C0'],
-  Offer: ['#9C27B0', '#6A1B9A'],
-  Rejected: ['#F44336', '#C62828'],
+  Applied: ['#4CAF50', '#2E7D32'] as const,
+  Interview: ['#2196F3', '#1565C0'] as const,
+  Offer: ['#9C27B0', '#6A1B9A'] as const,
+  Rejected: ['#F44336', '#C62828'] as const,
 };
 
 const RECENT_ACTIVITY: { id: string; icon: typeof Ionicons.defaultProps['name']; text: string; page: 'follow-up-reminders' | 'application-details' }[] = [
@@ -196,6 +197,15 @@ export default function DashboardScreen() {
       duration: 180,
       useNativeDriver: true,
     }).start(() => setAddModalVisible(false));
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await signOut(getAuth());
+      router.replace('/login');
+    } catch (error) {
+      alert('Failed to sign out');
+    }
   };
 
   return (

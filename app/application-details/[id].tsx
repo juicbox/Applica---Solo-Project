@@ -1,75 +1,66 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { deleteDoc, doc, getDoc, updateDoc } from 'firebase/firestore';
+import { User } from 'firebase/auth';
+import { deleteDoc, doc, getDoc } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { db } from '../../firebase';
+import { useAuth } from '../AuthContext';
 
-const STATUS_OPTIONS = ['Applied', 'Interview', 'Offer', 'Rejected'];
-
-export default function ApplicationDetailsScreen() {
-  const params = useLocalSearchParams();
-  const applicationId = params.id as string;
+export default function ApplicationDetailScreen() {
+  const { id } = useLocalSearchParams();
   const router = useRouter();
-  
+  const { user } = useAuth() as { user: User | null, loading: boolean };
   const [application, setApplication] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [status, setStatus] = useState('');
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchApplicationDetails = async () => {
-      if (!applicationId) return;
+    const fetchApplication = async () => {
+      if (!id || !user) return;
       
       try {
-        const docRef = doc(db, 'applications', applicationId);
-        const docSnapshot = await getDoc(docRef);
+        const docRef = doc(db, 'applications', id as string);
+        const docSnap = await getDoc(docRef);
         
-        if (docSnapshot.exists()) {
-          const data = docSnapshot.data();
-          setApplication(data);
-          setStatus(data.status || 'Applied');
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          // Check if this application belongs to the current user
+          if (data.userId === user.uid) {
+            setApplication({ id: docSnap.id, ...data });
+          } else {
+            setError('You do not have permission to view this application');
+          }
         } else {
-          Alert.alert('Error', 'Application not found');
-          router.back();
+          setError('Application not found');
         }
-      } catch (error: any) {
-        Alert.alert('Error', error.message || 'Failed to fetch application details');
+      } catch (err: any) {
+        setError(err.message || 'Failed to fetch application details');
       } finally {
         setLoading(false);
       }
     };
 
-    fetchApplicationDetails();
-  }, [applicationId]);
+    fetchApplication();
+  }, [id, user]);
 
-  const handleStatusChange = async (newStatus: string) => {
-    try {
-      const docRef = doc(db, 'applications', applicationId);
-      await updateDoc(docRef, { status: newStatus });
-      setStatus(newStatus);
-      Alert.alert('Success', 'Application status updated');
-    } catch (error: any) {
-      Alert.alert('Error', error.message || 'Failed to update status');
-    }
-  };
-
-  const handleDeleteApplication = async () => {
+  const handleDelete = async () => {
     Alert.alert(
-      'Confirm Deletion',
-      'Are you sure you want to delete this application?',
+      'Confirm Delete',
+      'Are you sure you want to delete this application? This action cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
-        {
+        { 
           text: 'Delete', 
           style: 'destructive',
           onPress: async () => {
             try {
-              const docRef = doc(db, 'applications', applicationId);
-              await deleteDoc(docRef);
-              Alert.alert('Success', 'Application deleted successfully');
+              setLoading(true);
+              await deleteDoc(doc(db, 'applications', id as string));
               router.back();
-            } catch (error: any) {
-              Alert.alert('Error', error.message || 'Failed to delete application');
+            } catch (err: any) {
+              Alert.alert('Error', err.message || 'Failed to delete application');
+              setLoading(false);
             }
           }
         }
@@ -79,279 +70,220 @@ export default function ApplicationDetailsScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.container, styles.centered]}>
+      <View style={styles.centered}>
         <ActivityIndicator size="large" color="#007AFF" />
+        <Text style={styles.loadingText}>Loading application details...</Text>
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={styles.centered}>
+        <Ionicons name="alert-circle" size={60} color="#FF6347" />
+        <Text style={styles.errorText}>{error}</Text>
+        <TouchableOpacity style={styles.goBackButton} onPress={() => router.back()}>
+          <Text style={styles.goBackText}>Go Back</Text>
+        </TouchableOpacity>
       </View>
     );
   }
 
   if (!application) {
     return (
-      <View style={[styles.container, styles.centered]}>
-        <Text>Application not found</Text>
+      <View style={styles.centered}>
+        <Ionicons name="document-text-outline" size={60} color="#ccc" />
+        <Text style={styles.emptyText}>Application not found</Text>
+        <TouchableOpacity style={styles.goBackButton} onPress={() => router.back()}>
+          <Text style={styles.goBackText}>Go Back</Text>
+        </TouchableOpacity>
       </View>
     );
   }
 
-  const getFormattedDate = (dateString: string) => {
-    if (!dateString) return 'N/A';
-    
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return dateString;
-    
-    return date.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
-    });
-  };
-
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity 
-          style={styles.backButton} 
-          onPress={() => router.back()}
-        >
-          <Ionicons name="arrow-back" size={24} color="#007AFF" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Application Details</Text>
-        <View style={{width: 24}} />
-      </View>
-      
-      <View style={styles.companyHeader}>
-        <View style={styles.companyIconContainer}>
-          <Text style={styles.companyInitial}>{application.companyName?.[0]?.toUpperCase() || '?'}</Text>
-        </View>
-        <View style={styles.companyInfo}>
+      <ScrollView style={styles.scrollView}>
+        <View style={styles.header}>
           <Text style={styles.companyName}>{application.companyName}</Text>
-          <Text style={styles.jobTitle}>{application.jobTitle}</Text>
-        </View>
-      </View>
-      
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Ionicons name="calendar-outline" size={20} color="#007AFF" />
-          <Text style={styles.sectionTitle}>Application Details</Text>
-        </View>
-        <View style={styles.detailRow}>
-          <Text style={styles.detailLabel}>Date Applied:</Text>
-          <Text style={styles.detailValue}>{getFormattedDate(application.applicationDate)}</Text>
-        </View>
-        <View style={styles.detailRow}>
-          <Text style={styles.detailLabel}>Status:</Text>
-          <View style={styles.statusPill}>
-            <Text style={styles.statusText}>{status}</Text>
+          <View style={[styles.statusBadge, getStatusStyle(application.status)]}>
+            <Text style={styles.statusText}>{application.status}</Text>
           </View>
         </View>
-        {application.jobLink && (
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Job Details</Text>
           <View style={styles.detailRow}>
-            <Text style={styles.detailLabel}>Job Link:</Text>
-            <Text style={styles.detailValue} numberOfLines={1} ellipsizeMode="tail">
-              {application.jobLink}
-            </Text>
+            <Ionicons name="briefcase-outline" size={20} color="#a1a1a6" />
+            <Text style={styles.detailLabel}>Position:</Text>
+            <Text style={styles.detailText}>{application.jobTitle || 'Not specified'}</Text>
+          </View>
+          
+          <View style={styles.detailRow}>
+            <Ionicons name="calendar-outline" size={20} color="#a1a1a6" />
+            <Text style={styles.detailLabel}>Applied on:</Text>
+            <Text style={styles.detailText}>{application.applicationDate || 'Not specified'}</Text>
+          </View>
+
+          {application.jobLink && (
+            <View style={styles.detailRow}>
+              <Ionicons name="link-outline" size={20} color="#a1a1a6" />
+              <Text style={styles.detailLabel}>Job URL:</Text>
+              <Text style={[styles.detailText, styles.linkText]}>{application.jobLink}</Text>
+            </View>
+          )}
+        </View>
+
+        {application.notes && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Notes</Text>
+            <Text style={styles.notesText}>{application.notes}</Text>
           </View>
         )}
-      </View>
-      
-      {application.notes && (
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Ionicons name="document-text-outline" size={20} color="#007AFF" />
-            <Text style={styles.sectionTitle}>Notes</Text>
-          </View>
-          <Text style={styles.notesText}>{application.notes}</Text>
-        </View>
-      )}
-      
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Ionicons name="options-outline" size={20} color="#007AFF" />
-          <Text style={styles.sectionTitle}>Update Status</Text>
-        </View>
-        <View style={styles.statusRow}>
-          {STATUS_OPTIONS.map(option => (
-            <TouchableOpacity
-              key={option}
-              style={[styles.statusButton, status === option && styles.statusButtonSelected]}
-              onPress={() => handleStatusChange(option)}
-            >
-              <Text style={status === option ? styles.statusTextSelected : styles.statusText}>{option}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      </View>
-      
-      <TouchableOpacity 
-        style={styles.deleteButton}
-        onPress={handleDeleteApplication}
-      >
-        <Ionicons name="trash-outline" size={18} color="#fff" style={styles.deleteIcon} />
-        <Text style={styles.deleteButtonText}>Delete Application</Text>
-      </TouchableOpacity>
+
+        <TouchableOpacity style={styles.deleteButton} onPress={handleDelete}>
+          <Ionicons name="trash-outline" size={20} color="#FF6347" />
+          <Text style={styles.deleteButtonText}>Delete Application</Text>
+        </TouchableOpacity>
+      </ScrollView>
     </View>
   );
+}
+
+function getStatusStyle(status: string) {
+  switch (status) {
+    case 'Applied':
+      return { backgroundColor: '#4CAF50' };
+    case 'Interview':
+      return { backgroundColor: '#2196F3' };
+    case 'Offer':
+      return { backgroundColor: '#9C27B0' };
+    case 'Rejected':
+      return { backgroundColor: '#F44336' };
+    default:
+      return { backgroundColor: '#607D8B' };
+  }
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: '#121212',
+  },
+  scrollView: {
+    flex: 1,
+    padding: 16,
   },
   centered: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: '#121212',
+    padding: 20,
+  },
+  loadingText: {
+    marginTop: 12,
+    color: '#a1a1a6',
+    fontSize: 16,
+  },
+  errorText: {
+    marginTop: 12,
+    color: '#FF6347',
+    fontSize: 16,
+    textAlign: 'center',
+    marginBottom: 20,
+  },
+  emptyText: {
+    marginTop: 12,
+    color: '#a1a1a6',
+    fontSize: 16,
+    textAlign: 'center',
+    marginBottom: 20,
+  },
+  goBackButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    backgroundColor: '#2a2a2a',
+    borderRadius: 8,
+    marginTop: 16,
+  },
+  goBackText: {
+    color: '#007AFF',
+    fontSize: 16,
+    fontWeight: '500',
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 16,
-    paddingHorizontal: 20,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#333',
-  },
-  backButton: {
-    padding: 4,
-  },
-  companyHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#fff',
-    padding: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
-  },
-  companyIconContainer: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: '#007AFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 16,
-  },
-  companyInitial: {
-    color: '#fff',
-    fontSize: 24,
-    fontWeight: 'bold',
-  },
-  companyInfo: {
-    flex: 1,
+    marginBottom: 24,
+    alignItems: 'flex-start',
   },
   companyName: {
-    fontSize: 18,
+    fontSize: 24,
     fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 4,
+    color: '#f5f5f7',
+    marginBottom: 8,
   },
-  jobTitle: {
-    fontSize: 16,
-    color: '#666',
+  statusBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    marginBottom: 8,
+  },
+  statusText: {
+    color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 12,
   },
   section: {
-    backgroundColor: '#fff',
-    borderRadius: 10,
+    backgroundColor: '#1e1e1e',
+    borderRadius: 12,
     padding: 16,
-    marginHorizontal: 16,
-    marginTop: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
+    marginBottom: 16,
   },
-  sectionHeader: {
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#f5f5f7',
+    marginBottom: 16,
+  },
+  detailRow: {
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 12,
   },
-  sectionTitle: {
-    fontWeight: '600',
-    fontSize: 16,
-    color: '#333',
-    marginLeft: 8,
-  },
-  detailRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
-  },
   detailLabel: {
     fontSize: 14,
-    color: '#666',
-    flex: 1,
-  },
-  detailValue: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#333',
-    flex: 2,
-    textAlign: 'right',
-  },
-  statusPill: {
-    backgroundColor: '#e6f3ff',
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 16,
-  },
-  statusText: {
-    color: '#007AFF',
     fontWeight: '600',
+    color: '#a1a1a6',
+    marginLeft: 8,
+    width: 90,
+  },
+  detailText: {
+    flex: 1,
     fontSize: 14,
+    color: '#f5f5f7',
   },
-  statusRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  statusButton: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#ddd',
-    backgroundColor: '#f8f9fa',
-  },
-  statusButtonSelected: {
-    backgroundColor: '#007AFF',
-    borderColor: '#007AFF',
-  },
-  statusTextSelected: {
-    color: '#fff',
-    fontWeight: 'bold',
+  linkText: {
+    color: '#007AFF',
   },
   notesText: {
     fontSize: 14,
-    color: '#555',
+    color: '#d1d1d6',
     lineHeight: 20,
   },
   deleteButton: {
-    backgroundColor: '#FF6347',
-    borderRadius: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    marginHorizontal: 16,
-    marginTop: 24,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: '#2a2a2a',
+    borderRadius: 8,
+    paddingVertical: 12,
+    marginTop: 8,
+    marginBottom: 30,
   },
   deleteButtonText: {
-    color: '#fff',
-    fontWeight: 'bold',
     fontSize: 16,
-  },
-  deleteIcon: {
-    marginRight: 8,
+    fontWeight: '600',
+    color: '#FF6347',
+    marginLeft: 8,
   },
 }); 

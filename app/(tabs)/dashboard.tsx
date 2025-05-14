@@ -27,6 +27,13 @@ const windowWidth = Dimensions.get('window').width;
 
 const STATUS_OPTIONS = ['Applied', 'Interview', 'Offer', 'Rejected'];
 
+// Add a reusable style for icon shadow
+const iconShadow = {
+  textShadowColor: 'rgba(0,0,0,0.7)',
+  textShadowOffset: { width: 0, height: 2 },
+  textShadowRadius: 4,
+};
+
 export default function DashboardScreen() {
   const { user, loading } = useAuth() as { user: User | null, loading: boolean };
   const router = useRouter();
@@ -217,7 +224,7 @@ export default function DashboardScreen() {
           style={[styles.trashToggle, showTrash ? styles.trashToggleActive : {}]}
           onPress={() => setShowTrash(!showTrash)}
         >
-          <Ionicons name="trash-outline" size={18} color={showTrash ? '#fff' : '#FF6347'} />
+          <Ionicons name="trash-outline" size={22} color={showTrash ? '#fff' : '#FF6347'} style={iconShadow} />
           <Text style={[styles.trashToggleText, showTrash ? styles.trashToggleTextActive : {}]}>
             {showTrash ? 'Active Applications' : 'View Trash'}
           </Text>
@@ -240,8 +247,8 @@ export default function DashboardScreen() {
           // Trash view
           <View style={styles.contentSection}>
             <View style={styles.sectionHeader}>
-              <Ionicons name="trash" size={20} color="#FF6347" />
-              <Text style={[styles.sectionTitle, {color: '#FF6347'}]}>Trashed Applications</Text>
+              <Ionicons name="briefcase" size={24} color="#fff" style={iconShadow} />
+              <Text style={[styles.sectionTitle, {color: '#fff'}]}>Trashed Applications</Text>
             </View>
             
             {trashedApplications.length === 0 ? (
@@ -258,17 +265,17 @@ export default function DashboardScreen() {
                         style={styles.actionButton} 
                         onPress={() => handleRestoreApplication(app.id)}
                       >
-                        <Ionicons name="arrow-undo-outline" size={22} color="#4CAF50" />
+                        <Ionicons name="arrow-undo-outline" size={26} color="#4CAF50" style={iconShadow} />
                       </TouchableOpacity>
                       <TouchableOpacity 
                         style={styles.actionButton} 
                         onPress={() => handleDeleteForever(app.id)}
                       >
-                        <Ionicons name="close-circle" size={22} color="#FF6347" />
+                        <Ionicons name="close-circle" size={26} color="#FF6347" style={iconShadow} />
                       </TouchableOpacity>
                     </View>
                     <View style={styles.cardContent}>
-                      <Ionicons name="briefcase" size={32} color="#aaa" style={{ marginBottom: 8 }} />
+                      <Ionicons name="briefcase" size={36} color="#fff" style={iconShadow} style={{ marginBottom: 8 }} />
                       <Text style={styles.appTitle}>{app.companyName}</Text>
                       <Text style={styles.appSubtitle}>{app.jobTitle}</Text>
                       <View style={[styles.statusBadge, {backgroundColor: '#aaa'}]}>
@@ -298,8 +305,9 @@ export default function DashboardScreen() {
                           status === 'Interview' ? 'people' :
                           status === 'Offer' ? 'checkmark-circle' : 'close-circle'
                         } 
-                        size={24} 
+                        size={32} 
                         color="#fff" 
+                        style={iconShadow}
                       />
                     </View>
                     <Text style={styles.metricNumber}>{statusCounts[status]}</Text>
@@ -322,7 +330,7 @@ export default function DashboardScreen() {
             {/* Applications List */}
             <View style={styles.contentSection}>
               <View style={styles.sectionHeader}>
-                <Ionicons name="briefcase" size={20} color="#333" />
+                <Ionicons name="briefcase" size={24} color="#fff" style={iconShadow} />
                 <Text style={styles.sectionTitle}>Applications</Text>
               </View>
               
@@ -355,7 +363,7 @@ export default function DashboardScreen() {
                           colors={['rgba(0,122,255,0.2)', 'rgba(10,30,50,0.3)']}
                           style={styles.cardBackground}
                         />
-                        <Ionicons name="briefcase" size={32} color="#007AFF" style={{ marginBottom: 8 }} />
+                        <Ionicons name="briefcase" size={36} color="#fff" style={iconShadow} style={{ marginBottom: 8 }} />
                         <Text style={styles.appTitle}>{app.companyName}</Text>
                         <Text style={styles.appSubtitle}>{app.jobTitle}</Text>
                         <View style={[styles.statusBadge, { backgroundColor: STATUS_COLORS[app.status as keyof typeof STATUS_COLORS][0] }]}>
@@ -371,7 +379,7 @@ export default function DashboardScreen() {
             {/* Recent Activity */}
             <View style={styles.contentSection}>
               <View style={styles.sectionHeader}>
-                <Ionicons name="time" size={20} color="#333" />
+                <Ionicons name="time" size={24} color="#fff" style={iconShadow} />
                 <Text style={styles.sectionTitle}>Recent Activity</Text>
               </View>
               
@@ -386,7 +394,7 @@ export default function DashboardScreen() {
                     activeOpacity={0.7}
                   >
                     <View style={styles.activityIconContainer}>
-                      <Ionicons name={item.icon} size={20} color="#007AFF" />
+                      <Ionicons name={item.icon} size={24} color="#fff" style={iconShadow} />
                     </View>
                     <Text style={styles.activityText}>{item.text}</Text>
                     <Ionicons name="chevron-forward" size={16} color="#bbb" />

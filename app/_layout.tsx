@@ -1,11 +1,57 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, usePathname, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/hooks/useColorScheme';
-import { AuthProvider } from './AuthContext';
+import { AuthProvider, useAuth } from './AuthContext';
+
+function RootLayoutNavigation() {
+  const { user, loading } = useAuth();
+  const segments = useSegments();
+  const pathname = usePathname();
+  const router = useRouter();
+
+  // Check if the path is within protected group
+  const isInTabsGroup = segments[0] === '(tabs)';
+  const isAuthRoute = pathname === '/login';
+
+  useEffect(() => {
+    if (loading) return;
+
+    // If the user is not signed in and trying to access a protected route,
+    // redirect them to the login page
+    if (!user && isInTabsGroup) {
+      router.replace('/login');
+    } else if (user && isAuthRoute) {
+      // If the user is signed in and trying to access auth routes,
+      // redirect them to the dashboard
+      router.replace('/(tabs)/dashboard');
+    }
+  }, [user, loading, isInTabsGroup, isAuthRoute]);
+
+  if (user) {
+    // Show the tab layout for authenticated users
+    return (
+      <Stack>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      </Stack>
+    );
+  }
+
+  return (
+    <Stack>
+      <Stack.Screen name="login" options={{ headerShown: false }} />
+      <Stack.Screen name="application-details/[id]" options={{ 
+        title: 'Application Details', 
+        headerStyle: { backgroundColor: '#1e1e1e' },
+        headerTintColor: '#f5f5f7',
+      }} />
+    </Stack>
+  );
+}
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -20,18 +66,9 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <StatusBar style="light" />
       <AuthProvider>
-        <Stack>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="+not-found" />
-          <Stack.Screen name="login" options={{ title: 'Login' }} />
-          <Stack.Screen name="dashboard" options={{ title: 'Dashboard' }} />
-          <Stack.Screen name="add-application" options={{ title: 'Add Application' }} />
-          <Stack.Screen name="application-details" options={{ title: 'Application Details' }} />
-          <Stack.Screen name="follow-up-reminders" options={{ title: 'Follow-Up Reminders' }} />
-          <Stack.Screen name="analytics" options={{ title: 'Analytics' }} />
-        </Stack>
-        <StatusBar style="auto" />
+        <RootLayoutNavigation />
       </AuthProvider>
     </ThemeProvider>
   );

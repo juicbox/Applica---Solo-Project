@@ -4,7 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { addDoc, collection, deleteDoc, doc, getDocs, query, Timestamp, updateDoc, where } from 'firebase/firestore';
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Dimensions, Image, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
+import { ActivityIndicator, Alert, Dimensions, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
 import { db } from '../../firebase';
 import { useAuth } from '../AuthContext';
 
@@ -18,6 +18,13 @@ const REMINDER_CATEGORIES = [
 
 // Screen dimensions for responsive design
 const { width: screenWidth } = Dimensions.get('window');
+
+// Add a reusable style for icon shadow
+const iconShadow = {
+  textShadowColor: 'rgba(0,0,0,0.7)',
+  textShadowOffset: { width: 0, height: 2 },
+  textShadowRadius: 4,
+};
 
 export default function FollowUpRemindersScreen() {
   const { user } = useAuth() as { user: any, loading: boolean };
@@ -283,10 +290,7 @@ export default function FollowUpRemindersScreen() {
             
             {reminders.length === 0 ? (
               <View style={styles.emptyContainer}>
-                <Image 
-                  source={require('../../assets/images/icon.png')} 
-                  style={[styles.emptyImage, {tintColor: '#3a3a3a'}]}
-                />
+                <Ionicons name="notifications-outline" size={80} color="#fff" style={iconShadow} />
                 <Text style={styles.emptyText}>No active reminders</Text>
                 <Text style={styles.emptySubtext}>Tap the + button to add your first reminder</Text>
               </View>

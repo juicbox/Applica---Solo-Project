@@ -1,42 +1,232 @@
-import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, Text, View } from 'react-native';
-import { useAuth } from '../AuthContext';
+import { Ionicons, MaterialIcons, Feather } from '@expo/vector-icons';
+import { StyleSheet, Text, View, TouchableOpacity, TextInput, Alert, ScrollView } from 'react-native';
+import { ProgressBar } from 'react-native-paper';
+import { useAuth } from '../../app/AuthContext';
+import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { db } from '../../firebase';
+import { useEffect, useState } from 'react';
 
 export default function ProfileScreen() {
-  const { user } = useAuth() as { user: any };
+  const { user } = useAuth();
+  const [profile, setProfile] = useState({
+    username: 'Power Ranger',
+    email: 'username1@applica.com',
+    // Hardcoded values from Figma
+    goalTarget: 20,
+    goalCompleted: 16,
+    documents: []
+  });
+  const [editMode, setEditMode] = useState({
+    profile: false,
+    documents: false
+  });
+  const [tempData, setTempData] = useState({
+    username: ''
+  });
+
+  // Fetch user data (only for email sync)
+  useEffect(() => {
+    const fetchUserData = async () => {
+      if (user?.uid) {
+        try {
+          const userDoc = await getDoc(doc(db, "users", user.uid));
+          if (userDoc.exists()) {
+            const data = userDoc.data();
+            setProfile(prev => ({
+              ...prev,
+              email: data.email || user?.email || ''
+            }));
+          }
+        } catch (error) {
+          Alert.alert("Error", "Failed to fetch user data");
+        }
+      }
+    };
+    fetchUserData();
+  }, [user?.uid]);
+
+  // Hardcoded values from Figma
+  const progress = 0.6; // 60%
+  const progressText = "60%"; // Exact text from Figma
+  const goalText = "16/20 job applied"; // Exact text from Figma
+
+  const handleProfileUpdate = async () => {
+    try {
+      await updateDoc(doc(db, "users", user.uid), {
+        username: tempData.username
+      });
+      setProfile({...profile, username: tempData.username});
+      setEditMode({...editMode, profile: false});
+    } catch (error) {
+      Alert.alert("Error", "Failed to update profile");
+    }
+  };
+
   return (
-    <View style={styles.container}>
-      <View style={styles.avatarContainer}>
+    <ScrollView 
+      style={styles.scrollContainer}
+      contentContainerStyle={styles.scrollContent}
+      showsVerticalScrollIndicator={true}
+    >
+      
+
+    {/* Avatar */}
+    <View style={styles.avatarContainer}>
         <Ionicons name="person-circle" size={100} color="#007AFF" />
-      </View>
-      <View style={styles.card}>
-        <Text style={styles.label}>Email</Text>
-        <Text style={styles.value}>{user?.email || 'No email'}</Text>
-      </View>
     </View>
+
+      {/* Profile Card */}
+      <View style={styles.card}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Profile</Text>
+          <TouchableOpacity 
+            onPress={() => {
+              setTempData({...tempData, username: profile.username});
+              setEditMode({...editMode, profile: true});
+            }}
+          >
+            <Text style={styles.changeText}>Edit</Text>
+          </TouchableOpacity>
+        </View>
+        
+        {editMode.profile ? (
+          <TextInput
+            style={styles.input}
+            value={tempData.username}
+            onChangeText={(text) => setTempData({...tempData, username: text})}
+            placeholder="Enter username"
+          />
+        ) : (
+          <View style={styles.infoItem}>
+            <Text style={styles.infoLabel}>Username</Text>
+            <Text style={styles.infoValue}>{profile.username}</Text>
+          </View>
+        )}
+        
+        <View style={styles.infoItem}>
+          <Text style={styles.infoLabel}>Email</Text>
+          <Text style={styles.infoValue}>{profile.email}</Text>
+        </View>
+        
+        {editMode.profile && (
+          <View style={styles.buttonRow}>
+            <TouchableOpacity 
+              style={styles.cancelButton}
+              onPress={() => setEditMode({...editMode, profile: false})}
+            >
+              <Text style={styles.buttonText}>Cancel</Text>
+            </TouchableOpacity>
+            <TouchableOpacity 
+              style={styles.saveButton}
+              onPress={handleProfileUpdate}
+            >
+              <Text style={styles.buttonText}>Save</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+      </View>
+        
+      {/* Goals Card - Hardcoded values */}
+      <View style={styles.card}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Set Goal</Text>
+          <TouchableOpacity>
+            <Text style={styles.changeText}>Change</Text>
+          </TouchableOpacity>
+        </View>
+        <View style={styles.progressHeader}>
+          <Text style={styles.progressText}>{progressText}</Text>
+        </View>
+        <ProgressBar 
+          progress={progress} 
+          color="#4CAF50" 
+          style={styles.progressBar} 
+        />
+        
+        <Text style={styles.goalText}>{goalText}</Text>
+      </View>
+
+      {/* Documents Card */}
+      <View style={styles.card}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Saved Documents</Text>
+          <TouchableOpacity onPress={() => setEditMode({...editMode, documents: true})}>
+            <Text style={styles.changeText}>Edit</Text>
+          </TouchableOpacity>
+        </View>
+        
+        <TouchableOpacity style={styles.uploadButton}>
+          <Feather name="upload" size={20} color="#007AFF" />
+          <Text style={styles.uploadText}>Upload document</Text>
+        </TouchableOpacity>
+        
+        {profile.documents.length > 0 ? (
+          profile.documents.map((doc, index) => (
+            <View key={index} style={styles.documentItem}>
+              <MaterialIcons name="insert-drive-file" size={24} color="#007AFF" />
+              <Text style={styles.documentName}>{doc.name}</Text>
+              {editMode.documents && (
+                <TouchableOpacity style={styles.deleteButton}>
+                  <Feather name="trash-2" size={18} color="#ff4444" />
+                </TouchableOpacity>
+              )}
+            </View>
+          ))
+        ) : (
+          <View style={styles.documentPlaceholder}>
+            <MaterialIcons name="insert-drive-file" size={40} color="#a1a1a6" />
+            <Text style={styles.placeholderText}>No documents yet</Text>
+          </View>
+        )}
+      </View>
+      
+      {/* Add some extra space at the bottom for scrolling */}
+      <View style={{ height: 20 }} />
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  scrollContainer: {
     flex: 1,
     backgroundColor: '#121212',
+  },
+  scrollContent: {
+    padding: 16,
+    paddingTop: 40,
     alignItems: 'center',
-    paddingTop: 60,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+    width: '100%',
+  },
+  headerText: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#f5f5f7',
+  },
+  editButton: {
+    backgroundColor: '#1e1e1e',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 4,
+  },
+  editButtonText: {
+    color: '#007AFF',
+    fontWeight: '500',
   },
   avatarContainer: {
+    alignItems: 'center',
     marginBottom: 24,
   },
   card: {
     backgroundColor: '#1e1e1e',
     borderRadius: 16,
     padding: 24,
-    width: '90%',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    width: '100%',
     marginBottom: 16,
   },
   label: {
@@ -48,5 +238,136 @@ const styles = StyleSheet.create({
     color: '#f5f5f7',
     fontSize: 18,
     fontWeight: 'bold',
+    marginBottom: 16,
   },
-}); 
+  username: {
+    color: '#f5f5f7',
+    fontSize: 22,
+    fontWeight: 'bold',
+    marginBottom: 16,
+  },
+  input: {
+    backgroundColor: '#252525',
+    color: '#f5f5f7',
+    padding: 12,
+    borderRadius: 8,
+    marginBottom: 16,
+    fontSize: 16,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  sectionTitle: {
+    color: '#f5f5f7',
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  changeText: {
+    color: '#007AFF',
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  progressHeader: {
+    alignItems: 'flex-end',
+    marginBottom: 8,
+  },
+  progressBar: {
+    height: 10,
+    borderRadius: 5,
+    marginVertical: 8,
+    backgroundColor: '#333',
+  },
+  progressText: {
+    color: '#4CAF50',
+    fontSize: 16,
+    fontWeight: 'bold',
+    alignSelf: 'flex-end',
+  },
+  goalText: {
+    color: '#a1a1a6',
+    fontSize: 14,
+    marginTop: 4,
+  },
+  uploadButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#252525',
+    padding: 12,
+    borderRadius: 8,
+    marginBottom: 16,
+  },
+  uploadText: {
+    color: '#007AFF',
+    fontSize: 16,
+    marginLeft: 8,
+  },
+  documentPlaceholder: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+    borderWidth: 1,
+    borderColor: '#333',
+    borderRadius: 8,
+    borderStyle: 'dashed',
+  },
+  placeholderText: {
+    color: '#a1a1a6',
+    fontSize: 14,
+    marginTop: 8,
+  },
+  documentItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    backgroundColor: '#252525',
+    borderRadius: 8,
+    marginBottom: 8,
+  },
+  documentName: {
+    color: '#f5f5f7',
+    fontSize: 16,
+    marginLeft: 12,
+    flex: 1,
+  },
+  deleteButton: {
+    padding: 4,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 12,
+  },
+  saveButton: {
+    backgroundColor: '#007AFF',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 4,
+  },
+  cancelButton: {
+    backgroundColor: '#333',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 4,
+  },
+  buttonText: {
+    color: '#f5f5f7',
+    fontWeight: '500',
+  },
+  infoItem: {
+    marginBottom: 16,
+    width: '100%',
+  },
+  infoLabel: {
+    color: '#a1a1a6',
+    fontSize: 14,
+    marginBottom: 4,
+  },
+  infoValue: {
+    color: '#f5f5f7',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+});

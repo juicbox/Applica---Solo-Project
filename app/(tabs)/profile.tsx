@@ -1,16 +1,16 @@
-import { Ionicons, MaterialIcons, Feather } from '@expo/vector-icons';
-import { StyleSheet, Text, View, TouchableOpacity, TextInput, Alert, ScrollView } from 'react-native';
+import { Feather, Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
+import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { ProgressBar } from 'react-native-paper';
 import { useAuth } from '../../app/AuthContext';
-import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
-import { useEffect, useState } from 'react';
 
 export default function ProfileScreen() {
   const { user } = useAuth();
   const [profile, setProfile] = useState({
-    username: 'Power Ranger',
-    email: 'username1@applica.com',
+    username: '', // Fixed: initialized with empty string
+    email: '', // Fixed: removed trailing comma
     // Hardcoded values from Figma
     goalTarget: 20,
     goalCompleted: 16,
@@ -34,6 +34,7 @@ export default function ProfileScreen() {
             const data = userDoc.data();
             setProfile(prev => ({
               ...prev,
+              username: data.username || '', // Added username from firebase
               email: data.email || user?.email || ''
             }));
           }
@@ -68,12 +69,10 @@ export default function ProfileScreen() {
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={true}
     >
-      
-
-    {/* Avatar */}
-    <View style={styles.avatarContainer}>
+      {/* Avatar */}
+      <View style={styles.avatarContainer}>
         <Ionicons name="person-circle" size={100} color="#007AFF" />
-    </View>
+      </View>
 
       {/* Profile Card */}
       <View style={styles.card}>
@@ -95,11 +94,12 @@ export default function ProfileScreen() {
             value={tempData.username}
             onChangeText={(text) => setTempData({...tempData, username: text})}
             placeholder="Enter username"
+            placeholderTextColor="#a1a1a6"
           />
         ) : (
           <View style={styles.infoItem}>
             <Text style={styles.infoLabel}>Username</Text>
-            <Text style={styles.infoValue}>{profile.username}</Text>
+            <Text style={styles.infoValue}>{profile.username || 'Not set'}</Text>
           </View>
         )}
         

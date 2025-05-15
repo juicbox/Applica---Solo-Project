@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { getAuth, signOut, User } from 'firebase/auth';
+import { User } from 'firebase/auth';
 import { addDoc, collection, deleteDoc, doc, getDocs, query, Timestamp, updateDoc, where } from 'firebase/firestore';
 import React, { useState } from 'react';
 import { ActivityIndicator, Animated, Dimensions, Easing, FlatList, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -205,16 +205,7 @@ export default function DashboardScreen() {
       useNativeDriver: true,
     }).start(() => setAddModalVisible(false));
   };
-
-  const handleSignOut = async () => {
-    try {
-      await signOut(getAuth());
-      router.replace('/login');
-    } catch (error) {
-      alert('Failed to sign out');
-    }
-  };
-
+  
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -402,13 +393,6 @@ export default function DashboardScreen() {
                 )}
               />
             </View>
-            
-            <TouchableOpacity 
-              style={styles.signOutButton} 
-              onPress={handleSignOut}
-            >
-              <Text style={styles.signOutText}>Sign Out</Text>
-            </TouchableOpacity>
           </>
         )}
       </ScrollView>

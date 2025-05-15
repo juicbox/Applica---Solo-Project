@@ -1,4 +1,6 @@
 import { Feather, Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import { getAuth, signOut } from 'firebase/auth';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -7,6 +9,17 @@ import { useAuth } from '../../app/AuthContext';
 import { db } from '../../firebase';
 
 export default function ProfileScreen() {
+
+  const router = useRouter();
+  const handleSignOut = async () => {
+  try {
+    await signOut(getAuth());
+    router.replace('/login');
+  } catch (error) {
+    alert('Failed to sign out');
+  }
+  };
+  
   const { user } = useAuth();
   const [profile, setProfile] = useState({
     username: '', // Fixed: initialized with empty string
@@ -179,7 +192,14 @@ export default function ProfileScreen() {
           </View>
         )}
       </View>
-      
+      <View style={styles.cardS}>
+      <TouchableOpacity 
+        style={styles.signOutButton} 
+        onPress={handleSignOut}
+      >
+        <Text style={styles.signOutText}>Sign Out</Text>
+      </TouchableOpacity>
+      </View>
       {/* Add some extra space at the bottom for scrolling */}
       <View style={{ height: 20 }} />
     </ScrollView>
@@ -229,6 +249,14 @@ const styles = StyleSheet.create({
     width: '100%',
     marginBottom: 16,
   },
+  cardS: {
+    backgroundColor: '#2A2A2A',
+    borderRadius: 16,
+    padding: 4,
+    width: '100%',
+    marginBottom: 16,
+  },
+  
   label: {
     color: '#a1a1a6',
     fontSize: 14,
@@ -369,5 +397,18 @@ const styles = StyleSheet.create({
     color: '#f5f5f7',
     fontSize: 16,
     fontWeight: 'bold',
+  },
+  signOutButton: {
+    backgroundColor: '#2a2a2a',
+    borderRadius: 10,
+    paddingVertical: 12,
+    alignItems: 'center',
+    marginHorizontal: 16,
+    marginTop: 10,
+  },
+  signOutText: {
+    color: '#ff6b6b',
+    fontSize: 16,
+    fontWeight: '600',
   },
 });

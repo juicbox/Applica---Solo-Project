@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Dimensions, Image, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,25 +13,7 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [isLogin, setIsLogin] = useState(true);
   const router = useRouter();
-
-  const handleSignUp = async () => {
-    if (!email || !password) {
-      Alert.alert('Error', 'Please fill in all fields');
-      return;
-    }
-    
-    setLoading(true);
-    try {
-      await createUserWithEmailAndPassword(auth, email, password);
-      router.push('/(tabs)/dashboard');
-    } catch (error: any) {
-      Alert.alert('Sign Up Error', error.message);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleSignIn = async () => {
     if (!email || !password) {
@@ -62,13 +44,11 @@ export default function LoginScreen() {
         >
           <View style={styles.logoContainer}>
             <Image
-              source={require('../assets/images/icon.png')}
+              source={require('../assets/images/Logo.png')}
               style={styles.logo}
             />
             <Text style={styles.title}>Applica</Text>
-            <Text style={styles.subtitle}>
-              {isLogin ? 'Sign in to your account' : 'Create your account'}
-            </Text>
+            <Text style={styles.subtitle}>Sign in to your account</Text>
           </View>
 
           <View style={styles.formContainer}>
@@ -101,7 +81,7 @@ export default function LoginScreen() {
 
             <TouchableOpacity
               style={styles.primaryButton}
-              onPress={isLogin ? handleSignIn : handleSignUp}
+              onPress={handleSignIn}
               disabled={loading}
             >
               <LinearGradient
@@ -113,18 +93,18 @@ export default function LoginScreen() {
                 {loading ? (
                   <ActivityIndicator size="small" color="#fff" />
                 ) : (
-                  <Text style={styles.buttonText}>{isLogin ? 'SIGN IN' : 'SIGN UP'}</Text>
+                  <Text style={styles.buttonText}>SIGN IN</Text>
                 )}
               </LinearGradient>
             </TouchableOpacity>
 
             <TouchableOpacity 
               style={styles.switchModeButton}
-              onPress={() => setIsLogin(!isLogin)}
+              onPress={() => router.push('/signup')}
               disabled={loading}
             >
               <Text style={styles.switchModeText}>
-                {isLogin ? "Don't have an account? Sign Up" : "Already have an account? Sign In"}
+                Don't have an account? Sign Up
               </Text>
             </TouchableOpacity>
           </View>
@@ -154,19 +134,19 @@ const styles = StyleSheet.create({
   logoContainer: {
     width: '100%',
     alignItems: 'center',
-    marginTop: 40,
+    marginTop: 80,
   },
   logo: {
-    width: 90,
-    height: 90,
-    marginBottom: 16,
-    tintColor: '#007AFF'
+    width: 300,
+    height: 200,
+    marginBottom: 0, 
   },
   title: {
     fontSize: 32,
     fontWeight: 'bold',
     color: '#f5f5f7',
     marginBottom: 12,
+    marginTop: -5, 
   },
   subtitle: {
     fontSize: 16,
@@ -238,4 +218,4 @@ const styles = StyleSheet.create({
     color: '#8e8e93',
     fontSize: 12,
   },
-}); 
+});

@@ -2,6 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Tabs, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '../../firebase';
 
 function FloatingHamburger() {
   const [showSettings, setShowSettings] = useState(false);

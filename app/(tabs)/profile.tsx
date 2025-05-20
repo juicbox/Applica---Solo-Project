@@ -1,43 +1,53 @@
 import { Feather, Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { getAuth, signOut } from 'firebase/auth';
-import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, arrayUnion } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { ProgressBar } from 'react-native-paper';
 import { useAuth } from '../../app/AuthContext';
-import { db } from '../../firebase';
+import { db, storage } from '../../firebase';
+import * as DocumentPicker from 'expo-document-picker';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import * as FileSystem from 'expo-file-system';
+
+type Document = {
+  name: string;
+  url: string;
+  type: string | null;
+  size: number | null;
+};
+
+type Profile = {
+  username: string;
+  email: string;
+  goalTarget: number;
+  goalCompleted: number;
+  documents: Document[];
+};
 
 export default function ProfileScreen() {
-
   const router = useRouter();
-  const handleSignOut = async () => {
-  try {
-    await signOut(getAuth());
-    router.replace('/login');
-  } catch (error) {
-    alert('Failed to sign out');
-  }
-  };
-  
   const { user } = useAuth();
-  const [profile, setProfile] = useState({
-    username: '', // Fixed: initialized with empty string
-    email: '', // Fixed: removed trailing comma
-    // Hardcoded values from Figma
+  
+  const [profile, setProfile] = useState<Profile>({
+    username: '',
+    email: '',
     goalTarget: 20,
     goalCompleted: 16,
     documents: []
   });
+  
   const [editMode, setEditMode] = useState({
     profile: false,
     documents: false
   });
+  
   const [tempData, setTempData] = useState({
     username: ''
   });
 
-  // Fetch user data (only for email sync)
+  // Fetch user data
   useEffect(() => {
     const fetchUserData = async () => {
       if (user?.uid) {
@@ -45,11 +55,13 @@ export default function ProfileScreen() {
           const userDoc = await getDoc(doc(db, "users", user.uid));
           if (userDoc.exists()) {
             const data = userDoc.data();
-            setProfile(prev => ({
-              ...prev,
-              username: data.username || '', // Added username from firebase
-              email: data.email || user?.email || ''
-            }));
+            setProfile({
+              username: data.username || '',
+              email: data.email || user?.email || '',
+              goalTarget: data.goalTarget || 20,
+              goalCompleted: data.goalCompleted || 16,
+              documents: data.documents || []
+            });
           }
         } catch (error) {
           Alert.alert("Error", "Failed to fetch user data");
@@ -59,22 +71,141 @@ export default function ProfileScreen() {
     fetchUserData();
   }, [user?.uid]);
 
-  // Hardcoded values from Figma
-  const progress = 0.6; // 60%
-  const progressText = "60%"; // Exact text from Figma
-  const goalText = "16/20 job applied"; // Exact text from Figma
+  const handleSignOut = async () => {
+    try {
+      await signOut(getAuth());
+      router.replace('/login');
+    } catch (error) {
+      Alert.alert("Error", "Failed to sign out");
+    }
+  };
 
   const handleProfileUpdate = async () => {
     try {
       await updateDoc(doc(db, "users", user.uid), {
         username: tempData.username
       });
-      setProfile({...profile, username: tempData.username});
+      setProfile(prev => ({
+        ...prev,
+        username: tempData.username
+      }));
       setEditMode({...editMode, profile: false});
     } catch (error) {
       Alert.alert("Error", "Failed to update profile");
     }
   };
+
+const handleDocumentUpload = async () => {
+  try {
+    console.log('[1/8] Starting document picker...');
+    
+    // 1. Pick document
+    const result = await DocumentPicker.getDocumentAsync({
+      type: '*/*',
+      copyToCacheDirectory: true,
+    });
+
+    console.log('[2/8] Document picked:', result);
+
+    if (result.type !== 'success') {
+      console.log('Document picking cancelled');
+      return;
+    }
+
+    Alert.alert('Uploading', 'Preparing your document...');
+    
+    // 2. Create storage reference
+    const userId = user?.uid;
+    if (!userId) throw new Error('User not authenticated');
+    
+    const timestamp = Date.now();
+    const filename = `${timestamp}_${result.name.replace(/[^a-zA-Z0-9.]/g, '_')}`;
+    const storagePath = `user-documents/${userId}/${filename}`;
+    const storageRef = ref(storage, storagePath);
+    
+    console.log('[3/8] Storage reference:', storagePath);
+
+    // 3. Read file content
+    console.log('[4/8] Reading file content...');
+    const fileUri = result.uri;
+    const fileContent = await FileSystem.readAsStringAsync(fileUri, {
+      encoding: FileSystem.EncodingType.Base64,
+    });
+
+    // 4. Create blob
+    console.log('[5/8] Creating blob...');
+    const response = await fetch(fileUri);
+    const blob = await response.blob();
+    console.log('Blob created via fetch:', blob);
+    
+    // 5. Upload to storage
+    console.log('[6/8] Uploading to Firebase Storage...');
+    Alert.alert('Uploading', 'Uploading to cloud storage...');
+    
+    await uploadBytes(storageRef, blob);
+    console.log('Upload complete!');
+
+    // 6. Get download URL
+    console.log('[7/8] Getting download URL...');
+    const downloadURL = await getDownloadURL(storageRef);
+
+    // 7. Update Firestore
+    console.log('[8/8] Updating Firestore...');
+    await updateDoc(doc(db, "users", userId), {
+      documents: arrayUnion({
+        name: result.name,
+        url: downloadURL,
+        type: result.mimeType,
+        size: result.size,
+        uploadedAt: new Date().toISOString()
+      })
+    });
+
+    // 8. Update local state
+    setProfile(prev => ({
+      ...prev,
+      documents: [
+        ...prev.documents,
+        {
+          name: result.name,
+          url: downloadURL,
+          type: result.mimeType,
+          size: result.size
+        }
+      ]
+    }));
+
+    Alert.alert('Success', 'Document uploaded successfully!');
+    console.log('Document upload complete!');
+
+  } catch (error) {
+    console.error('Upload failed:', error);
+    Alert.alert('Error', `Upload failed: ${error.message}`);
+  }
+};
+  const handleDeleteDocument = async (index: number) => {
+    try {
+      const updatedDocuments = [...profile.documents];
+      updatedDocuments.splice(index, 1);
+      
+      await updateDoc(doc(db, "users", user.uid), {
+        documents: updatedDocuments
+      });
+      
+      setProfile(prev => ({
+        ...prev,
+        documents: updatedDocuments
+      }));
+      
+    } catch (error) {
+      Alert.alert("Error", "Failed to delete document");
+    }
+  };
+
+  // Hardcoded values
+  const progress = 0.6;
+  const progressText = "60%";
+  const goalText = "16/20 job applied";
 
   return (
     <ScrollView 
@@ -139,7 +270,7 @@ export default function ProfileScreen() {
         )}
       </View>
         
-      {/* Goals Card - Hardcoded values */}
+      {/* Goals Card */}
       <View style={styles.card}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Set Goal</Text>
@@ -155,7 +286,6 @@ export default function ProfileScreen() {
           color="#4CAF50" 
           style={styles.progressBar} 
         />
-        
         <Text style={styles.goalText}>{goalText}</Text>
       </View>
 
@@ -163,12 +293,15 @@ export default function ProfileScreen() {
       <View style={styles.card}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Saved Documents</Text>
-          <TouchableOpacity onPress={() => setEditMode({...editMode, documents: true})}>
-            <Text style={styles.changeText}>Edit</Text>
+          <TouchableOpacity onPress={() => setEditMode({...editMode, documents: !editMode.documents})}>
+            <Text style={styles.changeText}>{editMode.documents ? 'Done' : 'Edit'}</Text>
           </TouchableOpacity>
         </View>
         
-        <TouchableOpacity style={styles.uploadButton}>
+        <TouchableOpacity 
+          style={styles.uploadButton}
+          onPress={handleDocumentUpload}
+        >
           <Feather name="upload" size={20} color="#007AFF" />
           <Text style={styles.uploadText}>Upload document</Text>
         </TouchableOpacity>
@@ -179,7 +312,10 @@ export default function ProfileScreen() {
               <MaterialIcons name="insert-drive-file" size={24} color="#007AFF" />
               <Text style={styles.documentName}>{doc.name}</Text>
               {editMode.documents && (
-                <TouchableOpacity style={styles.deleteButton}>
+                <TouchableOpacity 
+                  style={styles.deleteButton}
+                  onPress={() => handleDeleteDocument(index)}
+                >
                   <Feather name="trash-2" size={18} color="#ff4444" />
                 </TouchableOpacity>
               )}
@@ -192,20 +328,24 @@ export default function ProfileScreen() {
           </View>
         )}
       </View>
+      
+      {/* Sign Out Button */}
       <View style={styles.cardS}>
-      <TouchableOpacity 
-        style={styles.signOutButton} 
-        onPress={handleSignOut}
-      >
-        <Text style={styles.signOutText}>Sign Out</Text>
-      </TouchableOpacity>
+        <TouchableOpacity 
+          style={styles.signOutButton} 
+          onPress={handleSignOut}
+        >
+          <Text style={styles.signOutText}>Sign Out</Text>
+        </TouchableOpacity>
       </View>
-      {/* Add some extra space at the bottom for scrolling */}
+      
+      {/* Extra space at the bottom */}
       <View style={{ height: 20 }} />
     </ScrollView>
   );
 }
 
+// Styles remain the same as in your original code
 const styles = StyleSheet.create({
   scrollContainer: {
     flex: 1,
@@ -256,7 +396,6 @@ const styles = StyleSheet.create({
     width: '100%',
     marginBottom: 16,
   },
-  
   label: {
     color: '#a1a1a6',
     fontSize: 14,

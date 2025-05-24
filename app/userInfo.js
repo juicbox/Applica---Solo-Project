@@ -1,5 +1,5 @@
-import { getAuth, createUserWithEmailAndPassword } from "firebase/auth";
-import { getFirestore, doc, setDoc } from "firebase/firestore";
+import { createUserWithEmailAndPassword, getAuth } from "firebase/auth";
+import { doc, getFirestore, setDoc } from "firebase/firestore";
 
 async function signUp(email, password, username) {
   try {
@@ -20,3 +20,9 @@ async function signUp(email, password, username) {
     console.error("Error signing up:", error);
   }
 }
+
+function UserInfo() {
+  return null; // Placeholder, add your UI here if needed
+}
+
+export default UserInfo;

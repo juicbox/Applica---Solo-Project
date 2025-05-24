@@ -89,19 +89,6 @@ export default function FollowUpRemindersScreen() {
     setLoading(true);
     try {
       const category = REMINDER_CATEGORIES.find(cat => cat.id === selectedCategory) || REMINDER_CATEGORIES[2];
-      console.log('Saving reminder:', {
-        userId: user.uid,
-        text: newReminderText,
-        details: newReminderDetails,
-        completed: false,
-        createdAt: Timestamp.now(),
-        reminderDate,
-        category: selectedCategory,
-        categoryLabel: category.label,
-        categoryColor: category.color,
-        isImportant,
-        color: category.color,
-      });
       const reminderData = {
         userId: user.uid,
         text: newReminderText,
@@ -115,7 +102,7 @@ export default function FollowUpRemindersScreen() {
         isImportant: isImportant,
         color: category.color,
       };
-
+      console.log('Creating new reminder:', reminderData);
       await addDoc(collection(db, 'reminders'), reminderData);
       
       // Refresh reminders

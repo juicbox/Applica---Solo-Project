@@ -3,7 +3,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { User } from 'firebase/auth';
-import { addDoc, collection, deleteDoc, doc, getDocs, query, Timestamp, updateDoc, where } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, getDocs, limit, orderBy, query, Timestamp, updateDoc, where } from 'firebase/firestore';
 import React, { useState } from 'react';
 import { ActivityIndicator, Animated, Dimensions, Easing, FlatList, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { db } from '../../firebase';
@@ -16,12 +16,6 @@ const STATUS_COLORS = {
   Offer: ['#9C27B0', '#6A1B9A'] as const,
   Rejected: ['#F44336', '#C62828'] as const,
 };
-
-const RECENT_ACTIVITY: { id: string; icon: typeof Ionicons.defaultProps['name']; text: string; page: 'follow-up-reminders' | 'application-details' }[] = [
-  { id: '1', icon: 'alarm', text: 'Follow up with Google tomorrow', page: 'follow-up-reminders' },
-  { id: '2', icon: 'call', text: 'Scheduled interview with Amazon', page: 'follow-up-reminders' },
-  { id: '3', icon: 'mail', text: 'Received offer from Microsoft', page: 'application-details' },
-];
 
 const windowWidth = Dimensions.get('window').width;
 
@@ -54,9 +48,12 @@ export default function DashboardScreen() {
   const [modalAnim] = useState(new Animated.Value(0));
   const [showSuccess, setShowSuccess] = useState(false);
   const [successAnim] = useState(new Animated.Value(0));
+  const [recentReminders, setRecentReminders] = useState<any[]>([]);
+  const [remindersLoading, setRemindersLoading] = useState(true);
 
   useFocusEffect(
     React.useCallback(() => {
+      console.log('Dashboard useFocusEffect triggered');
       const fetchApplications = async () => {
         if (!user) return;
         setFetching(true);
@@ -73,7 +70,33 @@ export default function DashboardScreen() {
           setFetching(false);
         }
       };
-      if (user) fetchApplications();
+      const fetchReminders = async () => {
+        console.log('fetchReminders called');
+        if (!user) return;
+        setRemindersLoading(true);
+        try {
+          const remindersQuery = query(
+            collection(db, 'reminders'),
+            where('userId', '==', user.uid),
+            where('completed', '==', false),
+            orderBy('createdAt', 'desc'),
+            limit(5)
+          );
+          const snapshot = await getDocs(remindersQuery);
+          const reminders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+          setRecentReminders(reminders);
+          console.log('Fetched recent reminders:', reminders);
+        } catch (err) {
+          console.error('Error fetching reminders:', err);
+          setRecentReminders([]);
+        } finally {
+          setRemindersLoading(false);
+        }
+      };
+      if (user) {
+        fetchApplications();
+        fetchReminders();
+      }
     }, [user])
   );
 
@@ -89,7 +112,6 @@ export default function DashboardScreen() {
   if (!user) {
     return null;
   }
-
 
   const handleTrashApplication = async (appId: string) => {
     try {
@@ -206,6 +228,7 @@ export default function DashboardScreen() {
     }).start(() => setAddModalVisible(false));
   };
   
+  console.log('Rendering Recent Reminders:', recentReminders);
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -266,7 +289,7 @@ export default function DashboardScreen() {
                       </TouchableOpacity>
                     </View>
                     <View style={styles.cardContent}>
-                      <Ionicons name="briefcase" size={36} color="#fff" style={iconShadow} style={{ marginBottom: 8 }} />
+                      <Ionicons name="briefcase" size={36} color="#fff" style={[iconShadow, { marginBottom: 8 }]} />
                       <Text style={styles.appTitle}>{app.companyName}</Text>
                       <Text style={styles.appSubtitle}>{app.jobTitle}</Text>
                       <View style={[styles.statusBadge, {backgroundColor: '#aaa'}]}>
@@ -354,7 +377,7 @@ export default function DashboardScreen() {
                           colors={['rgba(0,122,255,0.2)', 'rgba(10,30,50,0.3)']}
                           style={styles.cardBackground}
                         />
-                        <Ionicons name="briefcase" size={36} color="#fff" style={iconShadow} style={{ marginBottom: 8 }} />
+                        <Ionicons name="briefcase" size={36} color="#fff" style={[iconShadow, { marginBottom: 8 }]} />
                         <Text style={styles.appTitle}>{app.companyName}</Text>
                         <Text style={styles.appSubtitle}>{app.jobTitle}</Text>
                         <View style={[styles.statusBadge, { backgroundColor: STATUS_COLORS[app.status as keyof typeof STATUS_COLORS][0] }]}>
@@ -367,31 +390,40 @@ export default function DashboardScreen() {
               )}
             </View>
 
-            {/* Recent Activity */}
+            {/* Recent Activity (now Recent Reminders) */}
             <View style={styles.contentSection}>
               <View style={styles.sectionHeader}>
                 <Ionicons name="time" size={24} color="#fff" style={iconShadow} />
-                <Text style={styles.sectionTitle}>Recent Activity</Text>
+                <Text style={styles.sectionTitle}>Recent Reminders</Text>
               </View>
-              
-              <FlatList
-                data={RECENT_ACTIVITY}
-                keyExtractor={item => item.id}
-                scrollEnabled={false}
-                renderItem={({ item }) => (
-                  <TouchableOpacity
-                    style={styles.activityRow}
-                    onPress={() => router.push(`/${item.page}` as const)}
-                    activeOpacity={0.7}
-                  >
-                    <View style={styles.activityIconContainer}>
-                      <Ionicons name={item.icon} size={24} color="#fff" style={iconShadow} />
-                    </View>
-                    <Text style={styles.activityText}>{item.text}</Text>
-                    <Ionicons name="chevron-forward" size={16} color="#bbb" />
-                  </TouchableOpacity>
-                )}
-              />
+              {remindersLoading ? (
+                <ActivityIndicator size="small" color="#007AFF" />
+              ) : recentReminders.length === 0 ? (
+                <Text style={styles.emptyText}>No recent reminders</Text>
+              ) : (
+                <>
+                  <FlatList
+                    data={recentReminders}
+                    keyExtractor={item => item.id}
+                    scrollEnabled={false}
+                    renderItem={({ item }) => (
+                      <View style={styles.activityRow}>
+                        <View style={styles.activityIconContainer}>
+                          <Ionicons name="alarm-outline" size={24} color="#fff" style={iconShadow} />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.activityText}>{item.text}</Text>
+                          {item.reminderDate && (
+                            <Text style={{ color: '#bbb', fontSize: 12 }}>
+                              {item.reminderDate.toDate ? item.reminderDate.toDate().toLocaleString() : String(item.reminderDate)}
+                            </Text>
+                          )}
+                        </View>
+                      </View>
+                    )}
+                  />
+                </>
+              )}
             </View>
           </>
         )}

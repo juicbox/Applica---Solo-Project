@@ -1,15 +1,14 @@
 import { Feather, Ionicons, MaterialIcons } from '@expo/vector-icons';
+import * as DocumentPicker from 'expo-document-picker';
 import { useRouter } from 'expo-router';
 import { getAuth, signOut } from 'firebase/auth';
-import { doc, getDoc, updateDoc, arrayUnion } from 'firebase/firestore';
+import { arrayUnion, doc, getDoc, updateDoc } from 'firebase/firestore';
+import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { ProgressBar } from 'react-native-paper';
 import { useAuth } from '../../app/AuthContext';
 import { db, storage } from '../../firebase';
-import * as DocumentPicker from 'expo-document-picker';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import * as FileSystem from 'expo-file-system';
 
 type Document = {
   name: string;
@@ -98,87 +97,69 @@ export default function ProfileScreen() {
 const handleDocumentUpload = async () => {
   try {
     console.log('[1/8] Starting document picker...');
-    
     // 1. Pick document
     const result = await DocumentPicker.getDocumentAsync({
       type: '*/*',
       copyToCacheDirectory: true,
     });
-
     console.log('[2/8] Document picked:', result);
-
-    if (result.type !== 'success') {
+    if (result.canceled || !result.assets || result.assets.length === 0) {
       console.log('Document picking cancelled');
       return;
     }
-
+    const file = result.assets[0];
     Alert.alert('Uploading', 'Preparing your document...');
-    
     // 2. Create storage reference
-    const userId = user?.uid;
-    if (!userId) throw new Error('User not authenticated');
-    
+    if (!user || !user.uid) throw new Error('User not authenticated');
+    const userId = user.uid;
     const timestamp = Date.now();
-    const filename = `${timestamp}_${result.name.replace(/[^a-zA-Z0-9.]/g, '_')}`;
+    const filename = `${timestamp}_${file.name.replace(/[^a-zA-Z0-9.]/g, '_')}`;
     const storagePath = `user-documents/${userId}/${filename}`;
     const storageRef = ref(storage, storagePath);
-    
     console.log('[3/8] Storage reference:', storagePath);
-
     // 3. Read file content
     console.log('[4/8] Reading file content...');
-    const fileUri = result.uri;
-    const fileContent = await FileSystem.readAsStringAsync(fileUri, {
-      encoding: FileSystem.EncodingType.Base64,
-    });
-
+    const fileUri = file.uri;
     // 4. Create blob
     console.log('[5/8] Creating blob...');
     const response = await fetch(fileUri);
     const blob = await response.blob();
     console.log('Blob created via fetch:', blob);
-    
     // 5. Upload to storage
     console.log('[6/8] Uploading to Firebase Storage...');
     Alert.alert('Uploading', 'Uploading to cloud storage...');
-    
     await uploadBytes(storageRef, blob);
     console.log('Upload complete!');
-
     // 6. Get download URL
     console.log('[7/8] Getting download URL...');
     const downloadURL = await getDownloadURL(storageRef);
-
     // 7. Update Firestore
     console.log('[8/8] Updating Firestore...');
     await updateDoc(doc(db, "users", userId), {
       documents: arrayUnion({
-        name: result.name,
+        name: file.name,
         url: downloadURL,
-        type: result.mimeType,
-        size: result.size,
+        type: file.mimeType ?? null,
+        size: file.size ?? null,
         uploadedAt: new Date().toISOString()
       })
     });
-
     // 8. Update local state
     setProfile(prev => ({
       ...prev,
       documents: [
         ...prev.documents,
         {
-          name: result.name,
+          name: file.name,
           url: downloadURL,
-          type: result.mimeType,
-          size: result.size
+          type: file.mimeType ?? null,
+          size: file.size ?? null
         }
       ]
     }));
-
     Alert.alert('Success', 'Document uploaded successfully!');
     console.log('Document upload complete!');
-
-  } catch (error) {
+  } catch (error: any) {
     console.error('Upload failed:', error);
     Alert.alert('Error', `Upload failed: ${error.message}`);
   }
